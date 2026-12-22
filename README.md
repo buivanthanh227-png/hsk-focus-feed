@@ -6,7 +6,7 @@ HSK Focus Feed là tiện ích mở rộng Manifest V3 dành cho Google Chrome v
 
 ## Trạng thái
 
-- Phiên bản: 1.0.1 (bản sửa lỗi sau kiểm toán, cần người dùng thử nghiệm trên Facebook đã đăng nhập).
+- Phiên bản: 1.0.2 (bản sửa lỗi sau kiểm toán, cần người dùng thử nghiệm trên Facebook đã đăng nhập).
 - Nền tảng mục tiêu: Windows 11 + Google Chrome; Microsoft Edge tương thích theo Manifest V3.
 - Bản sửa tập trung vào nguyên tắc không ẩn nhầm nội dung học tập.
 
@@ -35,6 +35,8 @@ Sau khi cập nhật mã nguồn, vào `chrome://extensions/`, nhấn **Reload**
 ## Nguyên tắc quyền riêng tư và an toàn
 
 - Chỉ khai báo quyền `storage` và host permissions cho `facebook.com` cùng `www.facebook.com`.
+- CSS được khai báo trực tiếp trong `content_scripts`, không cần `web_accessible_resources` hay chèn thẻ stylesheet động; CSS chỉ có hiệu lực khi trạng thái Focus được bật.
+- Đã bổ sung icon 16/48/128 px cho tiện ích và nút trên thanh công cụ.
 - Không có máy chủ riêng, không gửi danh sách nguồn tới dịch vụ bên ngoài.
 - Không tự động thu thập hàng loạt dữ liệu Facebook.
 - Không sử dụng API Facebook không chính thức.
@@ -81,6 +83,6 @@ Kiểm thử thủ công sau khi cài:
 ## Phiên bản
 
 - Project: HSK Focus Feed
-- Version: 1.0.1
+- Version: 1.0.2
 - Platform: Chrome / Microsoft Edge
 - Initial target: Windows 11
