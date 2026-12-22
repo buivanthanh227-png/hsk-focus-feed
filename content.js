@@ -181,15 +181,24 @@
     elementsWithin(root, '[data-pagelet="RightRail"], [data-pagelet="FeedRightRail"]')
       .forEach((rail) => rail.setAttribute(RAIL_HIDDEN_ATTR, "1"));
   }
+  function addSectionAncestors(node) {
+    let section = node?.closest("section, [role='region']");
+    while (section && !section.closest("#" + SIDEBAR_ID)) {
+      pendingRoots.add(section);
+      section = section.parentElement?.closest("section, [role='region']") || null;
+    }
+  }
   function scheduleFilters(records) {
     for (const record of records) {
       const target = record.target.nodeType === Node.ELEMENT_NODE ? record.target : record.target.parentElement;
       if (target?.closest("#" + SIDEBAR_ID)) continue;
       const targetArticle = target?.closest('[role="article"]');
       if (targetArticle) pendingRoots.add(targetArticle);
+      if (target) addSectionAncestors(target);
       record.addedNodes.forEach((node) => {
         if (node.nodeType !== Node.ELEMENT_NODE || node.id === SIDEBAR_ID || node.closest("#" + SIDEBAR_ID)) return;
         pendingRoots.add(node);
+        addSectionAncestors(node);
       });
     }
     if (scheduled || !pendingRoots.size || !currentState.enabled) return;
