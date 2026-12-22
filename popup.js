@@ -124,7 +124,14 @@ function renderList() {
     kind.textContent = source.type === "group" ? "Nhóm Facebook" : "Fanpage";
     open.append(name, kind);
     open.title = source.url;
-    open.addEventListener("click", () => chrome.tabs.create({ url: source.url }));
+    open.addEventListener("click", () => {
+      try {
+        if (!chrome.runtime?.id) throw new Error("Extension context invalidated");
+        chrome.tabs.create({ url: source.url });
+      } catch {
+        setStatus("Tiện ích vừa được cập nhật - hãy đóng và mở lại popup.", true);
+      }
+    });
 
     const favorite = document.createElement("button");
     favorite.type = "button";
