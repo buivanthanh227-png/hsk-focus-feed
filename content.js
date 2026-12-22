@@ -16,6 +16,8 @@
   let scheduled = false;
   let lastUrl = location.href;
   let sidebarCollapsed = window.matchMedia("(max-width: 700px)").matches;
+  let sidebarSearchQuery = "";
+  let sidebarFilter = "all";
   const pendingRoots = new Set();
   const normalize = (value) => String(value || "").replace(/\s+/g, " ").trim().toLocaleLowerCase("vi");
 
@@ -75,12 +77,13 @@
     search.type = "search";
     search.placeholder = "Tìm nhóm hoặc Fanpage...";
     search.setAttribute("aria-label", "Tìm nguồn Facebook");
+    search.value = sidebarSearchQuery;
     body.appendChild(search);
     const filterBar = document.createElement("div");
     filterBar.className = "hsk-filter-bar";
     const list = document.createElement("div");
     list.className = "hsk-source-list";
-    let activeFilter = "all";
+    let activeFilter = sidebarFilter;
     const filterButtons = [];
     [["all", "Tất cả"], ["group", "Nhóm"], ["page", "Fanpage"], ["favorite", "★ Yêu thích"]].forEach(([key, label]) => {
       const button = createButton(label, key === activeFilter, () => {
@@ -116,7 +119,10 @@
         list.appendChild(button);
       });
     }
-    search.addEventListener("input", renderSources);
+    search.addEventListener("input", () => {
+      sidebarSearchQuery = search.value;
+      renderSources();
+    });
     renderSources();
     document.body.appendChild(aside);
   }
