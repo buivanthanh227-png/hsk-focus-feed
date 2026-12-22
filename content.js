@@ -7,6 +7,7 @@
   const STYLE_ID = "hsk-focus-styles";
   const HIDDEN_ATTR = "data-hsk-focus-hidden";
   const OWNED_ATTR = "data-hsk-focus-owned";
+  const SECTION_HIDDEN_ATTR = "data-hsk-focus-section-hidden";
   const LABELS = [
     "sponsored", "được tài trợ", "được quảng cáo",
     "suggested for you", "gợi ý cho bạn", "bài viết được đề xuất"
@@ -35,6 +36,9 @@
   function clearOwnedMarks() {
     document.querySelectorAll("[" + HIDDEN_ATTR + "]").forEach((element) => {
       element.removeAttribute(HIDDEN_ATTR);
+    });
+    document.querySelectorAll("[" + SECTION_HIDDEN_ATTR + "]").forEach((element) => {
+      element.removeAttribute(SECTION_HIDDEN_ATTR);
     });
     document.querySelectorAll("[" + OWNED_ATTR + "]").forEach((element) => {
       element.removeAttribute(OWNED_ATTR);
@@ -177,11 +181,14 @@
   }
 
   function applyFocusFilters() {
+    document.querySelectorAll("[" + SECTION_HIDDEN_ATTR + "]").forEach((element) => {
+      element.removeAttribute(SECTION_HIDDEN_ATTR);
+    });
     applyConservativeFeedFilter();
     // Stories/Reels are hidden only when Facebook exposes an unambiguous section heading.
     ["stories", "reels"].forEach((label) => {
       const section = findStandaloneSection(label);
-      if (section && !section.closest("#" + SIDEBAR_ID)) section.setAttribute(HIDDEN_ATTR, "1");
+      if (section && !section.closest("#" + SIDEBAR_ID)) section.setAttribute(SECTION_HIDDEN_ATTR, "1");
     });
   }
 
