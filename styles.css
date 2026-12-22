@@ -46,7 +46,9 @@ html[data-hsk-focus="on"] .hsk-nav-btn:hover { border-color: #0f766e; background
 html[data-hsk-focus="on"] .hsk-nav-btn.is-active { border-color: #0f766e; background: #0f766e; color: white; }
 html[data-hsk-focus="on"] .hsk-source-list { display: flex; flex-direction: column; gap: 5px; }
 html[data-hsk-focus="on"] .hsk-empty { padding: 10px 4px; color: #64748b; font-size: 12px; }
-html[data-hsk-focus="on"] [data-hsk-focus-hidden="1"] { display: none !important; }
+html[data-hsk-focus="on"] [data-hsk-focus-hidden="1"],
+html[data-hsk-focus="on"] [data-hsk-focus-section-hidden="1"],
+html[data-hsk-focus="on"] [role="complementary"] { display: none !important; }
 
 @media (max-width: 700px) {
   html[data-hsk-focus="on"] #hsk-focus-sidebar {
