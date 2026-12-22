@@ -12,7 +12,7 @@ HSK Focus Feed là tiện ích mở rộng Manifest V3 dành cho Google Chrome v
 
 ## Tính năng
 
-- Công tắc ON/OFF trong Popup, lưu bằng \`chrome.storage.local\`.
+- Công tắc ON/OFF trong Popup, lưu bằng `chrome.storage.local`.
 - Thêm nguồn Facebook bằng tên, URL và loại nguồn (Nhóm/Fanpage).
 - Xóa nguồn, tìm kiếm, lọc theo loại và đánh dấu yêu thích.
 - Sidebar trong Facebook với các bộ lọc Tất cả, Nhóm, Fanpage và Yêu thích.
@@ -23,31 +23,31 @@ HSK Focus Feed là tiện ích mở rộng Manifest V3 dành cho Google Chrome v
 ## Cài đặt thử nghiệm trên Windows 11
 
 1. Tải repository bằng **Code → Download ZIP**, sau đó giải nén.
-2. Mở Chrome và truy cập \`chrome://extensions/\`.
+2. Mở Chrome và truy cập `chrome://extensions/`.
 3. Bật **Developer mode**.
 4. Chọn **Load unpacked**.
-5. Chọn thư mục \`hsk-focus-feed\` (thư mục chứa \`manifest.json\`).
+5. Chọn thư mục `hsk-focus-feed` (thư mục chứa `manifest.json`).
 6. Mở hoặc tải lại Facebook.
 7. Ghim HSK Focus Feed trên thanh công cụ Chrome để bật/tắt và quản lý nguồn.
 
-Sau khi cập nhật mã nguồn, vào \`chrome://extensions/\`, nhấn **Reload** trên thẻ HSK Focus Feed rồi tải lại tab Facebook.
+Sau khi cập nhật mã nguồn, vào `chrome://extensions/`, nhấn **Reload** trên thẻ HSK Focus Feed rồi tải lại tab Facebook.
 
 ## Nguyên tắc quyền riêng tư và an toàn
 
-- Chỉ khai báo quyền \`storage\` và host permissions cho \`facebook.com\` cùng \`www.facebook.com\`.
+- Chỉ khai báo quyền `storage` và host permissions cho `facebook.com` cùng `www.facebook.com`.
 - Không có máy chủ riêng, không gửi danh sách nguồn tới dịch vụ bên ngoài.
 - Không tự động thu thập hàng loạt dữ liệu Facebook.
 - Không sử dụng API Facebook không chính thức.
 - Không thay thế thao tác gốc như thích, bình luận hoặc chia sẻ.
-- URL nguồn chỉ chấp nhận HTTPS trên tên miền Facebook chính thức; từ chối link chuyển hướng \`l.facebook.com\`, \`business.facebook.com\`, credentials và port không chuẩn.
+- URL nguồn chỉ chấp nhận HTTPS trên tên miền Facebook chính thức; từ chối link chuyển hướng `l.facebook.com`, `business.facebook.com`, credentials và port không chuẩn.
 
 ## Thay đổi sau kiểm toán
 
-- Bộ lọc Sponsored/Suggested chỉ xét nhãn khớp chính xác trong vùng \`header\` ngữ nghĩa của từng bài viết. Nhãn nằm trong bình luận lồng nhau hoặc nội dung bài viết thông thường không được dùng để ẩn bài. Nếu Facebook không cung cấp cấu trúc header rõ ràng, bài viết được giữ nguyên.
-- Bỏ cơ chế fallback quét các khối \`div\` chung chung trong feed vì có thể ẩn nhầm nội dung.
+- Bộ lọc Sponsored/Suggested chỉ xét nhãn khớp chính xác trong vùng `header` ngữ nghĩa của từng bài viết. Nhãn nằm trong bình luận lồng nhau hoặc nội dung bài viết thông thường không được dùng để ẩn bài. Nếu Facebook không cung cấp cấu trúc header rõ ràng, bài viết được giữ nguyên.
+- Bỏ cơ chế fallback quét các khối `div` chung chung trong feed vì có thể ẩn nhầm nội dung.
 - Observer gom các node mới được thêm và chỉ xử lý phần DOM mới; không quét lại toàn bộ trang cho mọi thay đổi trong Sidebar.
 - Stories/Reels hỗ trợ một số tiêu đề tiếng Việt/Anh, nhưng chỉ ẩn khi tìm được section/region nhỏ, rõ ràng; vùng feed lớn hoặc mơ hồ được giữ nguyên.
-- Không còn ẩn mọi \`div[role="complementary"]\`. Chỉ đánh dấu các pagelet có tên RightRail/FeedRightRail rõ ràng.
+- Không còn ẩn mọi `div[role="complementary"]`. Chỉ đánh dấu các pagelet có tên RightRail/FeedRightRail rõ ràng.
 - Dữ liệu nguồn được kiểm tra và chuẩn hóa khi đọc; phần tử hỏng, URL không hợp lệ và URL trùng được loại bỏ an toàn.
 - Các thao tác ghi Popup được xếp hàng để giảm nguy cơ ghi đè thay đổi; lỗi lưu được hiển thị thay vì làm Popup dừng.
 - Sidebar chuyển sang bên phải, có nút thu gọn và bố cục riêng cho màn hình nhỏ.
@@ -64,9 +64,9 @@ Chế độ OFF chỉ khôi phục thay đổi do Extension thực hiện; khôn
 
 Chạy kiểm thử tiện ích chuẩn hóa và làm sạch dữ liệu bằng Node.js 18 trở lên:
 
-\`\`\`bash
+```bash
 node --test tests/shared.test.js
-\`\`\`
+```
 
 Kiểm thử thủ công sau khi cài:
 - Bật/tắt Focus nhiều lần và tải lại trang.
