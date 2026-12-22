@@ -35,6 +35,9 @@ test("content filtering avoids broad complementary and full-page text scans", ()
   assert.equal(source.includes('div[role="complementary"]'), false);
   assert.ok(source.includes("header, [role='banner']"));
   assert.ok(source.includes('[role="article"]'));
+  assert.ok(source.includes("article, [role=\"article\"]"));
+  assert.ok(source.includes("section.querySelector('[role=\"feed\"], main')"));
+  assert.ok(source.includes("function addSectionAncestors"));
   assert.ok(source.includes("filterRules.isNoiseLabelCandidate"));
   assert.ok(source.includes("filterRules.isSafeSectionCandidate"));
   assert.ok(source.includes('window.open(source.url, "_blank", "noopener,noreferrer")'));
