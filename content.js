@@ -161,8 +161,8 @@
         const safe = filterRules.isSafeSectionCandidate({
           label, tagName: section.tagName, role: section.getAttribute("role"),
           childElementCount: section.childElementCount, textLength: (section.textContent || "").length,
-          hasFeed: section.matches('[role="feed"], main') || Boolean(section.querySelector('[role="feed"]')),
-          articleCount: section.querySelectorAll('[role="article"]').length
+          hasFeed: section.matches('[role="feed"], main') || Boolean(section.querySelector('[role="feed"], main')),
+          articleCount: section.querySelectorAll('article, [role="article"]').length
         });
         if (safe) found.add(section);
         break;
