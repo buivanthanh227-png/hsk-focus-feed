@@ -43,6 +43,15 @@ Sau khi cập nhật mã nguồn, vào `chrome://extensions/`, nhấn **Reload**
 - Không thay thế thao tác gốc như thích, bình luận hoặc chia sẻ.
 - URL nguồn chỉ chấp nhận HTTPS trên tên miền Facebook chính thức; từ chối link chuyển hướng `l.facebook.com`, `business.facebook.com`, credentials và port không chuẩn.
 
+## Sửa bổ sung sau kiểm toán v1.0.3
+
+- Khi Facebook thêm nội dung vào một section/region đã bị ẩn, bộ lọc đưa các section tổ tiên vào hàng đợi đánh giá lại. Nếu vùng đó đã chứa feed hoặc bài viết, dấu ẩn cũ được gỡ trước khi đánh giá lại.
+- Section Stories/Reels phải có ít nhất 20 ký tự nội dung mới được xem là ứng viên ẩn; section chỉ có tiêu đề chờ hydrate sẽ được giữ nguyên.
+- Popup bắt lỗi khi người dùng bấm mở nguồn sau khi extension context bị reload.
+- GitHub Actions kiểm tra cú pháp cả `filter-rules.js` cùng các file JavaScript còn lại.
+
+Các thay đổi này giữ nguyên version 1.0.3; chúng không thay thế việc kiểm thử DOM Facebook đã đăng nhập trên Chrome/Edge thực tế.
+
 ## Thay đổi sau kiểm toán
 
 - Bộ lọc Sponsored/Suggested chỉ xét nhãn khớp chính xác trong vùng `header` ngữ nghĩa của từng bài viết. Nhãn nằm trong bình luận lồng nhau hoặc nội dung bài viết thông thường không được dùng để ẩn bài. Nếu Facebook không cung cấp cấu trúc header rõ ràng, bài viết được giữ nguyên.
