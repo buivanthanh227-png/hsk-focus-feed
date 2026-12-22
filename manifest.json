@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "HSK Focus Feed",
+  "version": "1.0.0",
+  "description": "Chế độ tập trung Facebook với danh sách nhóm và Fanpage phục vụ học tiếng Trung.",
+  "permissions": ["storage"],
+  "host_permissions": ["https://*.facebook.com/*"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "HSK Focus Feed"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://*.facebook.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["styles.css"],
+      "matches": ["https://*.facebook.com/*"]
+    }
+  ]
+}
