@@ -31,6 +31,9 @@ test("large, feed-like or article-containing regions are never hidden", () => {
   const base = { label: "Stories", tagName: "SECTION", childElementCount: 4, textLength: 500, hasFeed: false, articleCount: 0 };
   assert.equal(rules.isSafeSectionCandidate({ ...base, childElementCount: 13 }), false);
   assert.equal(rules.isSafeSectionCandidate({ ...base, textLength: 6001 }), false);
+  assert.equal(rules.isSafeSectionCandidate({ ...base, textLength: 5, childElementCount: 1 }), false);
+  assert.equal(rules.isSafeSectionCandidate({ ...base, textLength: 19 }), false);
+  assert.equal(rules.isSafeSectionCandidate({ ...base, textLength: 20 }), true);
   assert.equal(rules.isSafeSectionCandidate({ ...base, hasFeed: true }), false);
   assert.equal(rules.isSafeSectionCandidate({ ...base, articleCount: 1 }), false);
   assert.equal(rules.isSafeSectionCandidate({ ...base, tagName: "MAIN" }), false);
