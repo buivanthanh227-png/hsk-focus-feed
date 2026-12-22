@@ -7,7 +7,7 @@
   function isNoiseLabelCandidate({ tagName, childElementCount, depth, text }) {
     const label = normalize(text);
     return String(tagName || "").toUpperCase() === "SPAN" && Number(childElementCount) === 0 &&
-      Number(depth) >= 1 && Number(depth) <= 3 && label.length > 0 && label.length <= 90 && NOISE_LABELS.has(label);
+      Number(depth) >= 1 && Number(depth) <= 2 && label.length > 0 && label.length <= 90 && NOISE_LABELS.has(label);
   }
   function isSafeSectionCandidate({ label, tagName, role, childElementCount, textLength, hasFeed, articleCount }) {
     const normalizedTag = String(tagName || "").toUpperCase();

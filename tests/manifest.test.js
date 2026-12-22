@@ -38,4 +38,6 @@ test("content filtering avoids broad complementary and full-page text scans", ()
   assert.ok(source.includes("filterRules.isNoiseLabelCandidate"));
   assert.ok(source.includes("filterRules.isSafeSectionCandidate"));
   assert.ok(source.includes('window.open(source.url, "_blank", "noopener,noreferrer")'));
+  const popup = fs.readFileSync(path.join(root, "popup.js"), "utf8");
+  assert.ok(popup.includes("Extension context invalidated"));
 });

@@ -7,10 +7,10 @@ const rules = globalThis.HSKFocusFilterRules;
 
 test("Sponsored labels require an exact short span in the immediate header area", () => {
   assert.equal(rules.isNoiseLabelCandidate({ tagName: "SPAN", childElementCount: 0, depth: 1, text: "Sponsored" }), true);
-  assert.equal(rules.isNoiseLabelCandidate({ tagName: "SPAN", childElementCount: 0, depth: 3, text: "Được tài trợ" }), true);
+  assert.equal(rules.isNoiseLabelCandidate({ tagName: "SPAN", childElementCount: 0, depth: 2, text: "Được tài trợ" }), true);
   assert.equal(rules.isNoiseLabelCandidate({ tagName: "DIV", childElementCount: 0, depth: 1, text: "Sponsored" }), false);
   assert.equal(rules.isNoiseLabelCandidate({ tagName: "SPAN", childElementCount: 1, depth: 1, text: "Sponsored" }), false);
-  assert.equal(rules.isNoiseLabelCandidate({ tagName: "SPAN", childElementCount: 0, depth: 4, text: "Sponsored" }), false);
+  assert.equal(rules.isNoiseLabelCandidate({ tagName: "SPAN", childElementCount: 0, depth: 3, text: "Sponsored" }), false);
   assert.equal(rules.isNoiseLabelCandidate({ tagName: "SPAN", childElementCount: 0, depth: 1, text: "Sponsored content" }), false);
 });
 
