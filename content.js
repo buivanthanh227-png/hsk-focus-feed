@@ -169,6 +169,8 @@
     return [...found];
   }
   function applyFocusFilters(root = document) {
+    elementsWithin(root, "[" + SECTION_HIDDEN_ATTR + "]").forEach((section) => section.removeAttribute(SECTION_HIDDEN_ATTR));
+    elementsWithin(root, "[" + RAIL_HIDDEN_ATTR + "]").forEach((rail) => rail.removeAttribute(RAIL_HIDDEN_ATTR));
     getArticleCandidates(root).forEach((article) => {
       if (hasExplicitNoiseLabel(article)) article.setAttribute(HIDDEN_ATTR, "1");
       else article.removeAttribute(HIDDEN_ATTR);
