@@ -10,7 +10,7 @@ const manifest = JSON.parse(fs.readFileSync(path.join(root, "manifest.json"), "u
 
 test("manifest statically injects scoped CSS and loads shared utilities first", () => {
   const script = manifest.content_scripts[0];
-  assert.deepEqual(script.js, ["shared.js", "content.js"]);
+  assert.deepEqual(script.js, ["shared.js", "filter-rules.js", "content.js"]);
   assert.deepEqual(script.css, ["styles.css"]);
   assert.equal(Object.hasOwn(manifest, "web_accessible_resources"), false);
   assert.deepEqual(manifest.host_permissions, ["https://facebook.com/*", "https://www.facebook.com/*"]);
@@ -35,4 +35,7 @@ test("content filtering avoids broad complementary and full-page text scans", ()
   assert.equal(source.includes('div[role="complementary"]'), false);
   assert.ok(source.includes("header, [role='banner']"));
   assert.ok(source.includes('[role="article"]'));
+  assert.ok(source.includes("filterRules.isNoiseLabelCandidate"));
+  assert.ok(source.includes("filterRules.isSafeSectionCandidate"));
+  assert.ok(source.includes('window.open(source.url, "_blank", "noopener,noreferrer")'));
 });

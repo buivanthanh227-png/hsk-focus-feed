@@ -27,6 +27,7 @@
       ],
       "js": [
         "shared.js",
+        "filter-rules.js",
         "content.js"
       ],
       "run_at": "document_idle",

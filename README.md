@@ -16,9 +16,9 @@ HSK Focus Feed là tiện ích mở rộng Manifest V3 dành cho Google Chrome v
 - Thêm nguồn Facebook bằng tên, URL và loại nguồn (Nhóm/Fanpage).
 - Xóa nguồn, tìm kiếm, lọc theo loại và đánh dấu yêu thích.
 - Sidebar trong Facebook với các bộ lọc Tất cả, Nhóm, Fanpage và Yêu thích.
-- Chọn nguồn để mở trang Facebook gốc trong tab hiện tại.
+- Chọn nguồn trong Popup hoặc Sidebar để mở trang Facebook gốc trong tab mới.
 - Sidebar đặt bên phải, có thể thu gọn; trên màn hình nhỏ chuyển xuống góc dưới.
-- Khi OFF, Extension gỡ sidebar, stylesheet, các dấu ẩn do Extension thêm và MutationObserver.
+- Khi OFF, Extension gỡ sidebar, các dấu ẩn do Extension thêm và MutationObserver. CSS khai báo tĩnh vẫn được trình duyệt nạp nhưng chỉ có hiệu lực khi thuộc tính Focus bật.
 
 ## Cài đặt thử nghiệm trên Windows 11
 
@@ -58,26 +58,32 @@ Sau khi cập nhật mã nguồn, vào `chrome://extensions/`, nhấn **Reload**
 
 Facebook thường xuyên thay đổi DOM, ngôn ngữ và nhãn giao diện. Bộ lọc Sponsored/Suggested ưu tiên tránh ẩn nhầm hơn là cố gắng nhận diện mọi bài quảng cáo. Vì vậy một số bài quảng cáo có thể không bị ẩn nếu Facebook không cung cấp nhãn/header rõ ràng.
 
-Nhận diện Stories/Reels và RightRail vẫn phụ thuộc cấu trúc Facebook. Nếu không nhận diện được chắc chắn, tiện ích để nguyên nội dung. Chưa có kiểm thử với feed Facebook đã đăng nhập trên máy Windows 11 của người dùng; cần kiểm tra thủ công trước khi sử dụng thường xuyên.
+Nhận diện Stories/Reels và RightRail vẫn phụ thuộc cấu trúc Facebook. Stories/Reels chỉ bị ẩn khi nhãn khớp chính xác và vùng chứa đáp ứng đồng thời các giới hạn cấu trúc nhỏ; nếu có bài viết, feed, quá nhiều phần tử hoặc nội dung quá dài, tiện ích giữ nguyên vùng đó. Chưa có kiểm thử với feed Facebook đã đăng nhập trên máy Windows 11 của người dùng; cần kiểm tra thủ công trước khi sử dụng thường xuyên.
 
-Chế độ OFF chỉ khôi phục thay đổi do Extension thực hiện; không thể hoàn tác thay đổi giao diện độc lập do Facebook thực hiện trong lúc trang đang mở.
+Chế độ OFF chỉ khôi phục thay đổi do Extension thực hiện; CSS tĩnh vẫn được nạp nhưng không có hiệu lực nếu thuộc tính Focus đã tắt. Khi vô hiệu hóa hoặc gỡ Extension, hãy tải lại tab Facebook để loại bỏ content script còn tồn tại trong tài liệu hiện tại.
 
 ## Kiểm thử
 
 GitHub Actions tự động kiểm tra cú pháp JavaScript, manifest và các bài kiểm thử hồi quy khi có Pull Request hoặc push lên nhánh chính/nhánh sửa lỗi.
 
 
-Chạy kiểm thử tiện ích chuẩn hóa và làm sạch dữ liệu bằng Node.js 18 trở lên:
+Chạy toàn bộ kiểm thử hồi quy bằng Node.js 22 trở lên:
 
 ```bash
-node --test tests/shared.test.js
+node --check shared.js
+node --check filter-rules.js
+node --check content.js
+node --check popup.js
+node --test tests/*.test.js
 ```
 
 Kiểm thử thủ công sau khi cài:
 - Bật/tắt Focus nhiều lần và tải lại trang.
 - Thêm/xóa/tìm kiếm/yêu thích nguồn; thử dữ liệu cũ hoặc bị lỗi.
 - Kiểm tra bài viết thường, bình luận có từ “Sponsored”, và bài quảng cáo.
-- Kiểm tra Stories/Reels tiếng Việt; xác nhận các vùng chat/cột phụ không bị ẩn nhầm.
+- Kiểm tra Stories/Reels; chỉ vùng có tiêu đề rõ ràng, nhỏ và không chứa bài viết/feed mới được ẩn. Nhãn chung như “Tin” hoặc “Video ngắn” không được dùng để suy đoán.
+- Kiểm tra Sidebar và Popup đều mở nguồn trong tab mới.
+- Sau khi tắt/gỡ Extension, tải lại tab Facebook để xóa content script đã chạy trong phiên cũ.
 - Kiểm tra chuyển trang Facebook (SPA), thao tác like/bình luận/chia sẻ và độ rộng màn hình.
 
 ## Phiên bản

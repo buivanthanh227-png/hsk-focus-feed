@@ -8,8 +8,7 @@
   const HIDDEN_ATTR = "data-hsk-focus-hidden";
   const SECTION_HIDDEN_ATTR = "data-hsk-focus-section-hidden";
   const RAIL_HIDDEN_ATTR = "data-hsk-focus-rail-hidden";
-  const LABELS = new Set(["sponsored", "được tài trợ", "được quảng cáo", "suggested for you", "gợi ý cho bạn", "bài viết được đề xuất"]);
-  const SECTION_LABELS = new Set(["stories", "tin", "reels", "reels và video ngắn", "video ngắn"]);
+  const filterRules = window.HSKFocusFilterRules;
   let observer = null;
   let currentState = { enabled: false, sources: [] };
   let scheduled = false;
@@ -104,7 +103,7 @@
       }
       visible.forEach((source) => {
         const button = createButton((source.favorite ? "★ " : "") + (source.type === "page" ? "Trang: " : "Nhóm: ") + source.name,
-          location.href.replace(/\/+$/, "") === source.url.replace(/\/+$/, ""), () => { location.href = source.url; });
+          location.href.replace(/\/+$/, "") === source.url.replace(/\/+$/, ""), () => { window.open(source.url, "_blank", "noopener,noreferrer"); });
         button.title = source.url;
         list.appendChild(button);
       });
@@ -135,13 +134,17 @@
     );
   }
   function hasExplicitNoiseLabel(article) {
-    // Only inspect the post's own semantic header, never nested comments/body text.
+    // Chỉ xét nhãn span ngắn ở lớp metadata sát header; bỏ qua comment và nội dung lồng sâu.
     for (const header of article.querySelectorAll("header, [role='banner']")) {
       if (header.closest('[role="article"]') !== article) continue;
-      for (const node of header.querySelectorAll("span, div")) {
-        if (node.closest('[role="article"]') !== article || node.children.length > 2) continue;
-        const text = normalize(node.textContent);
-        if (text && text.length <= 90 && LABELS.has(text)) return true;
+      for (const node of header.querySelectorAll("span")) {
+        if (node.closest('[role="article"]') !== article) continue;
+        if (node.closest("[role='comment'], [data-testid*='comment']")) continue;
+        let ancestor = node;
+        let depth = 0;
+        while (ancestor && ancestor !== header) { depth += 1; ancestor = ancestor.parentElement; }
+        if (ancestor !== header) continue;
+        if (filterRules.isNoiseLabelCandidate({ tagName: node.tagName, childElementCount: node.children.length, depth, text: node.textContent })) return true;
       }
     }
     return false;
@@ -149,16 +152,19 @@
   function findStandaloneSections(root) {
     const found = new Set();
     for (const heading of elementsWithin(root, "h1, h2, h3, [role='heading']")) {
-      if (!SECTION_LABELS.has(normalize(heading.textContent))) continue;
+      const label = filterRules.normalizeLabel(heading.textContent);
       let section = heading;
       for (let level = 0; level < 4 && section.parentElement; level++) {
         section = section.parentElement;
         if (!section.matches("section, [role='region']")) continue;
-        const textLength = (section.textContent || "").length;
-        if (textLength > 15000 || section.childElementCount > 50 ||
-          section.matches('[role="feed"], main') || section.querySelector('[role="feed"]') ||
-          section.closest("#" + SIDEBAR_ID)) break;
-        found.add(section);
+        if (section.closest("#" + SIDEBAR_ID)) break;
+        const safe = filterRules.isSafeSectionCandidate({
+          label, tagName: section.tagName, role: section.getAttribute("role"),
+          childElementCount: section.childElementCount, textLength: (section.textContent || "").length,
+          hasFeed: section.matches('[role="feed"], main') || Boolean(section.querySelector('[role="feed"]')),
+          articleCount: section.querySelectorAll('[role="article"]').length
+        });
+        if (safe) found.add(section);
         break;
       }
     }
@@ -226,14 +232,25 @@
     else stopFocus();
   }
   function syncState() {
-    chrome.storage.local.get(STORAGE_DEFAULTS, (state) => {
-      if (chrome.runtime.lastError) applyState(STORAGE_DEFAULTS);
-      else applyState(state);
-    });
+    try {
+      if (typeof chrome === "undefined" || !chrome.runtime?.id) { stopFocus(); return; }
+      chrome.storage.local.get(STORAGE_DEFAULTS, (state) => {
+        try {
+          if (!chrome.runtime?.id) { stopFocus(); return; }
+          const storageError = chrome.runtime.lastError;
+          applyState(storageError ? STORAGE_DEFAULTS : state);
+        } catch { stopFocus(); }
+      });
+    } catch {
+      // Extension context can be invalidated while a Facebook tab remains open.
+      stopFocus();
+    }
   }
-  chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === "local" && (changes.enabled || changes.sources)) syncState();
-  });
+  try {
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area === "local" && (changes.enabled || changes.sources)) syncState();
+    });
+  } catch { stopFocus(); }
   window.addEventListener("pageshow", syncState);
   syncState();
 })();

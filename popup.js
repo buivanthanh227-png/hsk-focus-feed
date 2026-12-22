@@ -23,19 +23,31 @@ function setStatus(message, isError = false) {
 
 function readStorage() {
   return new Promise((resolve, reject) => {
-    chrome.storage.local.get(DEFAULT_STATE, (data) => {
-      if (chrome.runtime.lastError) reject(chrome.runtime.lastError);
-      else resolve(utils.sanitizeState(data));
-    });
+    try {
+      if (!chrome.runtime?.id) throw new Error("Extension context invalidated");
+      chrome.storage.local.get(DEFAULT_STATE, (data) => {
+        try {
+          if (!chrome.runtime?.id) throw new Error("Extension context invalidated");
+          if (chrome.runtime.lastError) reject(chrome.runtime.lastError);
+          else resolve(utils.sanitizeState(data));
+        } catch (error) { reject(error); }
+      });
+    } catch (error) { reject(error); }
   });
 }
 
 function save(nextState) {
   return new Promise((resolve, reject) => {
-    chrome.storage.local.set(nextState, () => {
-      if (chrome.runtime.lastError) reject(chrome.runtime.lastError);
-      else resolve();
-    });
+    try {
+      if (!chrome.runtime?.id) throw new Error("Extension context invalidated");
+      chrome.storage.local.set(nextState, () => {
+        try {
+          if (!chrome.runtime?.id) throw new Error("Extension context invalidated");
+          if (chrome.runtime.lastError) reject(chrome.runtime.lastError);
+          else resolve();
+        } catch (error) { reject(error); }
+      });
+    } catch (error) { reject(error); }
   });
 }
 
