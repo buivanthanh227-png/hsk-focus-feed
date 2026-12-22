@@ -1,5 +1,7 @@
-const DEFAULT_STATE = { enabled: false, sources: [] };
+"use strict";
 
+const utils = window.HSKFocusUtils;
+const DEFAULT_STATE = { enabled: false, sources: [] };
 const $ = (id) => document.getElementById(id);
 const enabledToggle = $("enabledToggle");
 const statusText = $("statusText");
@@ -12,48 +14,57 @@ const sourceList = $("sourceList");
 
 let state = { ...DEFAULT_STATE, sources: [] };
 let activeFilter = "all";
-
-function normalizeFacebookUrl(raw) {
-  try {
-    const url = new URL(raw.trim());
-    const host = url.hostname.toLowerCase();
-    const validHost = host === "facebook.com" || host.endsWith(".facebook.com");
-    if (url.protocol !== "https:" || !validHost || url.username || url.password) return null;
-    url.hash = "";
-    return url.href;
-  } catch {
-    return null;
-  }
-}
+let writeQueue = Promise.resolve();
 
 function setStatus(message, isError = false) {
   statusText.textContent = message;
   statusText.style.color = isError ? "#b91c1c" : "#475569";
 }
 
-function save(patch) {
+function readStorage() {
   return new Promise((resolve, reject) => {
-    chrome.storage.local.set(patch, () => {
+    chrome.storage.local.get(DEFAULT_STATE, (data) => {
+      if (chrome.runtime.lastError) reject(chrome.runtime.lastError);
+      else resolve(utils.sanitizeState(data));
+    });
+  });
+}
+
+function save(nextState) {
+  return new Promise((resolve, reject) => {
+    chrome.storage.local.set(nextState, () => {
       if (chrome.runtime.lastError) reject(chrome.runtime.lastError);
       else resolve();
     });
   });
 }
 
-function load() {
-  chrome.storage.local.get(DEFAULT_STATE, (data) => {
-    if (chrome.runtime.lastError) {
-      setStatus("Không đọc được dữ liệu tiện ích.", true);
-      return;
-    }
-    state = {
-      enabled: Boolean(data.enabled),
-      sources: Array.isArray(data.sources) ? data.sources : []
-    };
-    enabledToggle.checked = state.enabled;
-    setStatus(state.enabled ? "Focus đang bật trên các tab Facebook." : "Focus đang tắt.");
+function enqueueMutation(mutator) {
+  const operation = writeQueue.then(async () => {
+    const latest = await readStorage();
+    const next = utils.sanitizeState(mutator(latest));
+    await save(next);
+    state = next;
     renderList();
+    enabledToggle.checked = state.enabled;
+    return state;
   });
+  writeQueue = operation.catch(() => {});
+  return operation;
+}
+
+async function load(announce = true) {
+  try {
+    state = await readStorage();
+    enabledToggle.checked = state.enabled;
+    renderList();
+    if (announce) setStatus(state.enabled ? "Focus đang bật trên các tab Facebook." : "Focus đang tắt.");
+  } catch {
+    state = { ...DEFAULT_STATE, sources: [] };
+    enabledToggle.checked = false;
+    renderList();
+    if (announce) setStatus("Không đọc được dữ liệu tiện ích.", true);
+  }
 }
 
 function visibleSources() {
@@ -62,8 +73,7 @@ function visibleSources() {
     .map((source, index) => ({ ...source, index }))
     .filter((source) => {
       const matchesQuery = source.name.toLocaleLowerCase("vi").includes(query);
-      const matchesFilter =
-        activeFilter === "all" ||
+      const matchesFilter = activeFilter === "all" ||
         (activeFilter === "favorite" && source.favorite) ||
         source.type === activeFilter;
       return matchesQuery && matchesFilter;
@@ -73,7 +83,6 @@ function visibleSources() {
 function renderList() {
   sourceList.replaceChildren();
   const sources = visibleSources();
-
   document.querySelectorAll("[data-filter]").forEach((button) => {
     button.setAttribute("aria-pressed", String(button.dataset.filter === activeFilter));
   });
@@ -81,7 +90,9 @@ function renderList() {
   if (!sources.length) {
     const empty = document.createElement("div");
     empty.className = "empty";
-    empty.textContent = state.sources.length ? "Không tìm thấy nguồn phù hợp." : "Chưa có nguồn nào. Hãy thêm nhóm hoặc Fanpage ở trên.";
+    empty.textContent = state.sources.length
+      ? "Không tìm thấy nguồn phù hợp."
+      : "Chưa có nguồn nào. Hãy thêm nhóm hoặc Fanpage ở trên.";
     sourceList.appendChild(empty);
     return;
   }
@@ -101,9 +112,7 @@ function renderList() {
     kind.textContent = source.type === "group" ? "Nhóm Facebook" : "Fanpage";
     open.append(name, kind);
     open.title = source.url;
-    open.addEventListener("click", () => {
-      chrome.tabs.create({ url: source.url });
-    });
+    open.addEventListener("click", () => chrome.tabs.create({ url: source.url }));
 
     const favorite = document.createElement("button");
     favorite.type = "button";
@@ -112,12 +121,17 @@ function renderList() {
     favorite.title = source.favorite ? "Bỏ yêu thích" : "Đánh dấu yêu thích";
     favorite.setAttribute("aria-label", favorite.title);
     favorite.addEventListener("click", async () => {
-      const next = state.sources.map((item, i) =>
-        i === source.index ? { ...item, favorite: !item.favorite } : item
-      );
-      await save({ sources: next });
-      state.sources = next;
-      renderList();
+      try {
+        await enqueueMutation((latest) => ({
+          ...latest,
+          sources: latest.sources.map((item) =>
+            item.id === source.id ? { ...item, favorite: !item.favorite } : item
+          )
+        }));
+        setStatus("Đã cập nhật yêu thích.");
+      } catch {
+        setStatus("Không thể lưu thay đổi. Hãy thử lại.", true);
+      }
     });
 
     const remove = document.createElement("button");
@@ -127,11 +141,15 @@ function renderList() {
     remove.title = "Xóa nguồn";
     remove.setAttribute("aria-label", "Xóa " + source.name);
     remove.addEventListener("click", async () => {
-      const next = state.sources.filter((_, i) => i !== source.index);
-      await save({ sources: next });
-      state.sources = next;
-      renderList();
-      setStatus("Đã xóa nguồn.");
+      try {
+        await enqueueMutation((latest) => ({
+          ...latest,
+          sources: latest.sources.filter((item) => item.id !== source.id)
+        }));
+        setStatus("Đã xóa nguồn.");
+      } catch {
+        setStatus("Không thể xóa nguồn. Hãy thử lại.", true);
+      }
     });
 
     row.append(open, favorite, remove);
@@ -142,11 +160,12 @@ function renderList() {
 enabledToggle.addEventListener("change", async () => {
   const enabled = enabledToggle.checked;
   try {
-    await save({ enabled });
-    state.enabled = enabled;
-    setStatus(enabled ? "Focus đã bật. Tải lại tab Facebook nếu giao diện chưa cập nhật." : "Focus đã tắt trên các tab Facebook.");
+    await enqueueMutation((latest) => ({ ...latest, enabled }));
+    setStatus(enabled
+      ? "Focus đã bật trên các tab Facebook."
+      : "Focus đã tắt trên các tab Facebook.");
   } catch {
-    enabledToggle.checked = !enabled;
+    enabledToggle.checked = state.enabled;
     setStatus("Không thể lưu trạng thái.", true);
   }
 });
@@ -154,35 +173,40 @@ enabledToggle.addEventListener("change", async () => {
 sourceForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   const name = sourceName.value.trim();
-  const url = normalizeFacebookUrl(sourceUrl.value);
+  const url = utils.normalizeFacebookUrl(sourceUrl.value);
   if (!name || !url) {
     setStatus("Hãy nhập tên và URL HTTPS thuộc facebook.com hợp lệ.", true);
     return;
   }
-  if (state.sources.some((source) => source.url === url)) {
-    setStatus("Nguồn này đã có trong danh sách.", true);
-    return;
-  }
-
-  const source = {
-    id: (globalThis.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2),
-    name,
-    url,
-    type: sourceType.value === "page" ? "page" : "group",
-    favorite: false
-  };
 
   try {
-    const next = [...state.sources, source];
-    await save({ sources: next });
-    state.sources = next;
+    await enqueueMutation((latest) => {
+      if (latest.sources.some((source) => source.url === url)) {
+        throw new Error("DUPLICATE_SOURCE");
+      }
+      const id = globalThis.crypto?.randomUUID
+        ? globalThis.crypto.randomUUID()
+        : "source-" + Date.now() + "-" + Math.random().toString(16).slice(2);
+      return {
+        ...latest,
+        sources: [...latest.sources, {
+          id,
+          name: name.slice(0, 80),
+          url,
+          type: sourceType.value === "page" ? "page" : "group",
+          favorite: false
+        }]
+      };
+    });
     sourceForm.reset();
     sourceType.value = "group";
     activeFilter = "all";
     renderList();
     setStatus("Đã lưu nguồn Facebook.");
-  } catch {
-    setStatus("Không thể lưu nguồn.", true);
+  } catch (error) {
+    setStatus(error?.message === "DUPLICATE_SOURCE"
+      ? "Nguồn này đã có trong danh sách."
+      : "Không thể lưu nguồn. Hãy thử lại.", true);
   }
 });
 
@@ -195,7 +219,7 @@ document.querySelectorAll("[data-filter]").forEach((button) => {
 });
 
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area === "local" && (changes.sources || changes.enabled)) load();
+  if (area === "local" && (changes.sources || changes.enabled)) load(false);
 });
 
-load();
+load(true);
