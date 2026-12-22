@@ -17,6 +17,7 @@ jobs:
       - name: Check JavaScript syntax and manifest
         run: |
           node --check shared.js
+          node --check filter-rules.js
           node --check content.js
           node --check popup.js
           node -e "JSON.parse(require('node:fs').readFileSync('manifest.json', 'utf8'))"
