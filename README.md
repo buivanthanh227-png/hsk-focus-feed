@@ -62,6 +62,9 @@ Chế độ OFF chỉ khôi phục thay đổi do Extension thực hiện; khôn
 
 ## Kiểm thử
 
+GitHub Actions tự động kiểm tra cú pháp JavaScript, manifest và các bài kiểm thử hồi quy khi có Pull Request hoặc push lên nhánh chính/nhánh sửa lỗi.
+
+
 Chạy kiểm thử tiện ích chuẩn hóa và làm sạch dữ liệu bằng Node.js 18 trở lên:
 
 ```bash
