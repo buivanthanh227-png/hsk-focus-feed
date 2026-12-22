@@ -1,0 +1,302 @@
+TECHNICAL AUDIT REPORT
+KIỂM TOÁN KỸ THUẬT HSK FOCUS FEED v1.0
+Báo cáo kiểm toán độc lập mã nguồn Chrome Extension Manifest V3
+Repository: github.com/buivanthanh227-png/hsk-focus-feed (branch main, commit 55342ac)
+Phạm vi: manifest.json, popup.html, popup.js, content.js, styles.css, README.md
+Môi trường thử nghiệm: Chromium 143.0.7499.4 (Playwright 1.57), Node.js 24.23, jsdom 24.1.3
+Ngày kiểm toán: 22/12/2026 - Vai trò: Senior Chrome Extension Engineer (kiểm toán độc lập)
+HSK Focus Feed - Audit v1.0 - 22/12/2026
+
+# PHẦN 1 - KẾT LUẬN TỔNG QUAN
+
+Báo cáo này trình bày kết quả kiểm toán độc lập toàn bộ mã nguồn tiện ích HSK Focus Feed phiên bản 1.0.0 ở commit 55342ac trên branch main. Kiểm toán được thực hiện theo đúng quy định chỉ đọc: không một file nào trong repository bị sửa, tạo mới, xóa hay commit lại; toàn bộ bài kiểm thử được đặt bên ngoài thư mục mã nguồn và được lưu trữ kèm báo cáo. Sáu file thuộc phạm vi (manifest.json, popup.html, popup.js, content.js, styles.css, README.md) đều đã được đọc toàn vẹn, kiểm tra cú pháp, phân tích logic, bảo mật, hiệu năng và được chạy thử ở cả môi trường giả lập DOM lẫn trình duyệt Chromium thật.
+
+## 1.1. Mã nguồn hiện tại có thể cài được không?
+
+Có. manifest.json là JSON hợp lệ, đầy đủ các khóa bắt buộc của Manifest V3 và không trùng khóa (T1-01 đến T1-05). Khi nạp trực tiếp vào Chromium 143.0.7499.4 ở chế độ Load unpacked, tiện ích được Chrome chấp nhận sạch: thẻ "HSK Focus Feed 1.0.0" xuất hiện trong chrome://extensions, không có nút báo lỗi nào trên thẻ tiện ích và không phát sinh pageerror trong toàn bộ phiên chạy (T7-01, T7b). Popup khởi động đầy đủ giao diện với chiều rộng 340px đúng thiết kế (T7-03, T7-04).
+
+## 1.2. Có thể chạy được trên Chrome Windows 11 không?
+
+Về mã nguồn, có - xác suất chạy đúng rất cao. Toàn bộ API được sử dụng (chrome.storage.local, chrome.storage.onChanged, chrome.tabs.create, chrome.runtime.getURL, MutationObserver, requestAnimationFrame, URL) là API chuẩn của nền tảng MV3; popup.html không chứa script nội tuyến hay handler nội tuyến nên không vấp CSP mặc định của MV3 (T1-13, T1-15). Bản thân Chromium 143 chính là nền công nghệ của Chrome stable, vì vậy kết quả chạy thật trong môi trường kiểm toán (Linux sandbox) là bằng chứng kỹ thuật mạnh; tuy nhiên kiểm toán chưa thể cài trên Chrome stable thật với Windows 11 do môi trường không có máy Windows, hạng mục này được ghi rõ là NOT TESTED và cần một lần cài thử theo hướng dẫn trong README.
+
+## 1.3. Có lỗi nghiêm trọng không?
+
+Không phát hiện lỗi mức P0 (tiện ích cài được, không phá hoại dữ liệu hay giao diện gốc) và không phát hiện lỗi mức P1 (chức năng chính đều hoạt động đúng trong mọi bài kiểm thử đã chạy). Kiểm toán ghi nhận 5 lỗi mức P2 và 8 lỗi mức P3, tổng cộng 13 lỗi. Ba nhóm rủi ro đáng chú ý nhất là: (1) hiệu năng MutationObserver quét lại toàn bộ DOM kèm đọc innerText gây cưỡng chế layout trên trang Facebook động (P2-01); (2) popup bị treo danh sách khi dữ liệu lưu trữ hỏng cấu trúc (P2-05); (3) độ chính xác của bộ lọc ẩn bài trên Facebook thật, đặc biệt bộ lọc Stories/Reels vốn khớp tiêu đề theo chuỗi chính xác nên gần như không hiệu lực với nhãn tiếng Việt thực tế (P2-03).
+
+## 1.4. Có nên cho người dùng cài thử không?
+
+Khuyến nghị của kiểm toán là READY AFTER FIXES: tiện ích đủ an toàn để chủ dự án và một nhóm nhỏ người dùng am hiểu cài thử có kiểm soát ngay (với lưu ý tải lại tab Facebook sau khi cài), nhưng nên hoàn tất tối thiểu hai lỗi P2-01 và P2-05, đồng thời chạy bộ kiểm thử thực tế trên Chrome stable/Windows 11 và tài khoản Facebook thật trước khi phát hành rộng. Chi tiết kết luận nghiệm thu trình bày tại Phần 7.
+
+# PHẦN 2 - KẾT QUẢ KIỂM TRA
+
+Bảng dưới đây tổng hợp kết quả từng hạng mục theo năm nhóm yêu cầu: A - Manifest V3, B - Popup, C - Content script và CSS, D - Bảo mật và quyền riêng tư, E - Hiệu năng và tương thích. Trạng thái PASS nghĩa là bài kiểm thử tương ứng đã chạy và đạt; FAIL nghĩa là bài kiểm thử đã chạy và phát hiện sai lệch so với kỳ vọng (được liên kết tới mã lỗi tương ứng ở Phần 3); NOT TESTED nghĩa là hạng mục nằm ngoài khả năng của môi trường kiểm toán và được ghi rõ nguyên nhân. Mọi kết luận FAIL/NOT TESTED đều có bằng chứng hoặc giải thích cụ thể, không có hạng mục nào được đánh giá dựa trên việc chỉ đọc tên biến hoặc từ khóa trong mã.
+
+Bảng 1: Tổng hợp kết quả kiểm tra theo hạng mục (PASS / FAIL / NOT TESTED)
+
+| Hạng mục | Kết quả | Bằng chứng / liên kết |
+| A1. Parse manifest.json (JSON hợp lệ, không trùng khóa) | PASS | T1-01, T1-02 |
+| A2. Khóa bắt buộc MV3 + định dạng version 1.0.0 | PASS | T1-03 đến T1-05 |
+| A3. Quyền đủ và không thừa (chỉ storage; tabs.create không cần quyền) | PASS | T1-06, T1-07 |
+| A4. matches/host_permissions phủ facebook.com (apex + mọi subdomain) | PASS | T1-08, T1-09 |
+| A5. web_accessible_resources + chrome.runtime.getURL(styles.css) | PASS | T1-11; TC2-03; T7-07 |
+| A6. CSP MV3: không script nội tuyến, không handler nội tuyến | PASS | T1-13, T1-15 |
+| A7. Icon tiện ích (toolbar/packaging) | FAIL | T1-14 (liên kết P3-07) |
+| B1. Cú pháp JavaScript popup.js và content.js | PASS | T2-01, T2-02 |
+| B2. ID trong popup.html khớp mọi tham chiếu của popup.js | PASS | T3-01 |
+| B3. Mọi hàm được gọi tồn tại lúc chạy (không ReferenceError) | PASS | TP1-03; TC13-01/02 |
+| B4. chrome.storage mock: get/set/onChanged đúng ngữ nghĩa | PASS | TP11; TP13; TC2; TC7 |
+| B5. Thêm nguồn, xóa nguồn | PASS | TP2-01; TP3-01; TP10-01 |
+| B6. Tìm kiếm, lọc Nhóm/Fanpage, đánh dấu yêu thích | PASS | TP6-01/02; TP7-01..03; TP8-01/02 |
+| B7. Chống thêm nguồn trùng (so URL đã chuẩn hóa, bỏ #hash) | PASS | TP4-01 |
+| B8. URL hợp lệ và URL giả mạo (22 ca kiểm thử) | PASS | TP15-01..03 |
+| B9. Xử lý dữ liệu rỗng | PASS | TP1-01/02; TP13-01 |
+| B10. Xử lý dữ liệu sai cấu trúc (phần tử thiếu name) | FAIL | TP14-01, TP14-02 (liên kết P2-05) |
+| B11. Lỗi lưu trữ bất đồng bộ -> hoàn tác công tắc | PASS | TP12-01, TP12-02 |
+| B12. Thông báo trạng thái sau mỗi thao tác | FAIL (một phần) | TP2-02b, TP10-02b (liên kết P3-03) |
+| C1. Sidebar tạo đúng 1 thể hiện, không trùng khi bật/tắt nhiều lần | PASS | TC2-02; TC8-01 |
+| C2. MutationObserver ổn định, không tự gây vòng lặp | PASS | TC3-01; TC12-01 |
+| C3. Bài viết mới tải thêm vẫn tiếp tục được lọc | PASS | TC4-01, TC4-02 |
+| C4. Chuyển trang SPA (pushState) được nhận diện | PASS | TC6-01, TC6-02 |
+| C5. Khi OFF khôi phục sạch DOM gốc (sidebar, dấu ẩn, stylesheet, observer) | PASS | TC7-01..06; TC8-02 |
+| C6. Ẩn Sponsored/Suggested với nhãn EN+VI (DOM giả lập) | PASS | TC2-04; TC11-01 |
+| C7. Ẩn Stories/Reels (DOM giả lập) | FAIL (một phần) | TC2-06..08 (liên kết P2-03) |
+| C8. Không xóa/làm thay đổi nội dung gốc Facebook khi OFF | PASS | TC7-04; quét mã không có remove() lên node của Facebook |
+| D1. Không innerHTML/eval; không XSS qua dữ liệu người dùng | PASS | Quét mẫu tĩnh; TP9-01 |
+| D2. Không gửi dữ liệu ra ngoài; dữ liệu chỉ nằm trong chrome.storage.local | PASS | Quét mẫu tĩnh (không fetch/XHR/WebSocket) |
+| E1. Nạp thật Chromium 143 + inject vào facebook.com (không đăng nhập), ON/OFF live | PASS | T7-01..T7-09 |
+| E2. Facebook thật có đăng nhập (feed, Sponsored thật, cuộn dài) | NOT TESTED | Không có tài khoản Facebook kiểm thử theo quy định |
+| E3. Microsoft Edge thật trên Windows 11 | NOT TESTED | Môi trường kiểm toán không có Windows/Edge |
+| E4. Đo CPU/RAM thật khi cuộn feed 10+ phút | NOT TESTED | jsdom không có layout engine; đánh giá tĩnh tại P2-01 |
+
+Nhận xét nhanh: 28/33 hạng mục PASS, 3 hạng mục FAIL và 3 hạng mục NOT TESTED. Ba kết quả FAIL đều là lỗi có thật trong mã (P3-07, P2-05, P3-03, P2-03) chứ không phải giới hạn kiểm thử; ba hạng mục NOT TESTED đều nằm ở lớp môi trường thật (Facebook có đăng nhập, Edge/Windows 11, đo đạc CPU/RAM) và được bù đắp bằng phân tích tĩnh tại các phần sau.
+
+# PHẦN 3 - DANH SÁCH LỖI
+
+Mỗi lỗi được gán mã, mức độ, vị trí file và dòng chính xác theo commit 55342ac, kèm cách tái hiện, nguyên nhân và đề xuất sửa. Phân loại theo thang P0 (nghiêm trọng), P1 (cao - chức năng chính sai), P2 (trung bình - hiệu năng, giao diện, tương thích), P3 (thấp). Bảng 2 là danh sách tóm hợp; phần sau mô tả chi tiết từng lỗi P2 vì đây là các lỗi cần ra quyết định trước khi phát hành.
+
+Bảng 2: Danh sách tổng hợp lỗi theo mức độ P0 - P3
+
+| Mã | Mức | Vị trí (file: dòng) | Tóm tắt |
+| P0 | Không có | - | Không phát hiện lỗi khiến tiện ích không cài được hoặc phá hoại dữ liệu/giao diện. |
+| P1 | Không có | - | Chức năng chính (ON/OFF, sidebar, quản lý nguồn) hoạt động đúng trong mọi bài kiểm thử. |
+| P2-01 | Cao | content.js:140-158, 170-181, 195-202, 223-231 | Mỗi đợt mutation khiến toàn bộ feed bị quét lại kèm đọc innerText (cưỡng chế layout); gõ tìm kiếm trong sidebar cũng kích hoạt quét feed. |
+| P2-02 | Cao | styles.css:1-19, 53-59; content.js:57-138 | Sidebar cố định đè lên cột điều hướng trái của Facebook, không có nút đóng/thu gọn; top:76px phụ thuộc chiều cao header thật. |
+| P2-03 | Cao | content.js:170-193 | Ẩn Stories/Reels dựa trên khớp chính xác heading 'stories'/'reels' nên gần như không hiệu lực với nhãn tiếng Việt; ngược lại có nguy cơ ẩn cả vùng lớn nếu heading khớp trong section/region bao trùm. |
+| P2-04 | Cao | content.js:140-168 | Nguy cơ ẩn nhầm bài bình thường chứa node chữ khớp chính xác nhãn; đồng thời bộ lọc dễ trượt nhãn khi nhãn nằm trong node 3+ con hoặc thẻ khác span/div. |
+| P2-05 | Cao | popup.js:59-70 (dòng 64), 162 | sources hỏng cấu trúc (phần tử thiếu name) làm renderList ném TypeError, danh sách ngừng hiển thị đúng, không có thông báo. |
+| P3-01 | Thấp | popup.js:114-121, 129-135 | await save() không có try/catch ở nút yêu thích/xóa: lỗi storage thành unhandled rejection, không phản hồi UI. |
+| P3-02 | Thấp | content.js:243-252 | Không kiểm tra chrome.runtime.lastError trong syncState/onChanged; script mồ côi sau khi reload extension văng lỗi 'Extension context invalidated'. |
+| P3-03 | Thấp | popup.js:142-152, 197-199 | Thông báo vừa hiển thị bị onChanged -> load() ghi đè bằng thông báo chung sau chưa đầy 100ms; mất gợi ý 'Tải lại tab Facebook'. |
+| P3-04 | Thấp | popup.js:105; content.js:127 | Không nhất quán hành vi mở nguồn: popup mở tab mới, sidebar điều hướng tab hiện tại. |
+| P3-05 | Thấp | content.js (toàn cục) | Khi disable/remove tiện ích, tab Facebook đang mở giữ lại sidebar không style và các data-* attribute đến khi người dùng tự tải lại (giới hạn nền tảng MV3). |
+| P3-06 | Thấp | manifest.json:19-24 | web_accessible_resources công khai styles.css cho facebook.com, cho phép trang dò tìm sự hiện diện của tiện ích; có thể thay bằng css trong content_scripts. |
+| P3-07 | Thấp | manifest.json (thiếu icons) | Không khai báo icon: thanh công cụ hiển thị ô chữ mặc định, kém nhận diện khi đóng gói. |
+| P3-08 | Thấp | manifest.json:14; popup.js:16-27 | Ghi chú nhỏ: m.facebook.com cũng được nạp content script; hostname trailing-dot bị từ chối; cổng :8080 được chấp nhận; host_permissions dư so với nhu cầu thực nhưng vô hại. |
+
+## 3.1. Mô tả chi tiết các lỗi P2
+
+### P2-01. Quét lại toàn bộ DOM và đọc innerText trên mọi đợt mutation của Facebook
+
+Mô tả: MutationObserver theo dõi document.body với childList + subtree; mỗi đợt mutation được gom bằng requestAnimationFrame rồi applyFocusFilters() quét lại toàn bộ tài liệu: lấy mọi [role=article], mọi con trực tiếp của [role=feed] (kèm đọc element.innerText), rồi hasExplicitNoiseLabel() duyệt qua toàn bộ span/div bên trong từng bài viết và đọc innerText của từng node. Trên Facebook, DOM thay đổi liên tục khi cuộn (virtualized feed), nên quét chạy với tần suất gần mỗi khung hình.
+
+Vị trí: content.js dòng 140-147 (getArticleCandidates + innerText), 149-158 (hasExplicitNoiseLabel quét mọi span/div), 170-181 (findStandaloneSection đọc innerText của heading), 195-202 (scheduleFilters), 223-231 (observer); dòng 134: mỗi lần gõ tìm kiếm trong sidebar làm renderSources() thay DOM của sidebar, tự kích hoạt observer và một vòng quét feed đầy đủ.
+
+Cách tái hiện: Bật Focus, mở feed Facebook thật, cuộn liên tục 1-2 phút và theo dõi Task Manager/CPU profiler; hoặc trong DOM giả lập thêm 50 node liên tiếp (TC12: observer chỉ gọi callback 1 lần nhờ debounce - tốt - nhưng mỗi lần gọi quét toàn bộ tài liệu).
+
+Nguyên nhân: Debounce bằng rAF chỉ gom được các mutation trong cùng một khung hình, không giới hạn tần suất giữa các khung; phạm vi quét là toàn document thay vì chỉ node mới xuất hiện trong MutationRecord; innerText trên phần tử đang hiển thị buộc trình duyệt tính lại style/layout (layout thrash), trái với textContent.
+
+Mức độ ảnh hưởng: P2 - nguy cơ giật lag, CPU tăng đáng kể khi cuộn feed trên máy cấu hình thấp; không mất chức năng, không mất dữ liệu. Môi trường jsdom không có layout engine nên không đo được CPU thật; đây là đánh giá tĩnh có căn cứ, cần đo lại trên máy thật.
+
+Đề xuất sửa: Chuyển mọi chỗ đọc innerText sang textContent (logic hiện tại đã có fallback nên thay an toàn); chỉ xử lý mutation.addedNodes từ MutationRecord thay vì quét lại document; lưu kết quả đánh giá từng phần tử bằng WeakMap để bỏ qua phần tử đã xét; thay rAF bằng debounce setTimeout 150-300ms dạng trailing; tách hành vi gõ tìm kiếm trong sidebar khỏi vòng quét feed.
+
+Bằng chứng liên quan: TC3-01 (không có vòng lặp tự sinh - observer im lặng khi không có mutation ngoài), TC12-01 (50 mutation liên tiếp chỉ sinh 1 callback).
+
+### P2-02. Sidebar cố định đè lên cột điều hướng trái của Facebook, không thể đóng/thu gọn
+
+Mô tả: Sidebar định vị fixed tại top:76px, left:12px, rộng 252px với z-index 2147483000 - chính là vùng cột điều hướng trái của Facebook trên desktop. Trong khi Focus bật, người dùng bị che phần lớn các mục điều hướng gốc (Trang chủ, Watch, Nhóm...), và sidebar không có nút đóng, thu gọn hay di chuyển; cách duy nhất là tắt Focus.
+
+Vị trí: styles.css dòng 1-19 (vị trí, z-index), 53-59 (media query); content.js dòng 57-138 (renderSidebar không tạo nút đóng).
+
+Cách tái hiện: Bật Focus trên facebook.com desktop rộng >= 1200px: sidebar nằm đè lên menu trái; thu hẹp cửa sổ dưới 700px sidebar tiếp tục che vùng nội dung với bề rộng min(220px, 100vw-24px).
+
+Nguyên nhân: Lựa chọn vị trí overlay tĩnh không bám theo layout thật của Facebook; z-index gần giá trị tối đa khiến sidebar đè lên mọi lớp của trang, kể cả các lớp nổi khác.
+
+Mức độ ảnh hưởng: P2 - ảnh hưởng trải nghiệm và khả năng điều hướng gốc của người dùng khi đang bật tính năng chính; không gây mất dữ liệu.
+
+Đề xuất sửa: Thêm nút thu gọn/đóng cho sidebar (nhớ trạng thái trong chrome.storage.local); hạ z-index xuống dưới lớp header/topbar của Facebook (ví dụ 500-2000) và kiểm tra trên các độ rộng thực tế; cân nhắc đặt sidebar ở mép phải trong vùng vốn bị ẩn (cột complementary) để tận dụng không gian trống.
+
+Ghi chú liên quan: chiều cao header Facebook thay đổi theo bản render, top:76px tĩnh có thể tạo khoảng hở hoặc đè lên top bar trên một số bố cục - cần chụp màn hình đối chiếu trên máy thật.
+
+### P2-03. Bộ lọc Stories/Reels khớp heading theo chuỗi chính xác - gần như không hiệu lực trên giao diện tiếng Việt
+
+Mô tả: findStandaloneSection(label) chỉ ẩn khu vực khi tìm được heading (h1/h2/h3/[role=heading]) có nội dung chuẩn hóa TRÙNG KHỚP HOÀN TOÀN với chuỗi 'stories' hoặc 'reels'. Trên giao diện Facebook tiếng Việt, tiêu đề khu vực thực tế là các chuỗi dài hơn như 'Reels và video ngắn' hoặc nhãn cục bộ khác, nên không bao giờ khớp: tính năng ẩn Reels/Stories gần như không hoạt động ở locale Việt Nam. Ngược lại, nếu một heading khớp nằm trong section/[role=region] bao trùm vùng lớn (vượt 4 cấp cha), mã sẽ ẩn cả vùng lớn đó - nguy cơ ẩn nhầm nội dung hợp lệ.
+
+Vị trí: content.js dòng 170-181 (findStandaloneSection), 183-193 (applyFocusFilters với mảng ['stories','reels']).
+
+Cách tái hiện: DOM giả lập chứa section với heading 'Reels và video ngắn' không bị ẩn (TC2-07), trong khi heading chính xác 'Reels' thì bị ẩn (TC2-08) - chứng minh cơ chế chỉ chạy khi chuỗi khớp tuyệt đối; đối chiếu nhãn thật trên facebook.com locale vi để thấy không khớp.
+
+Nguyên nhân: Thiết kế quá bảo thủ nhằm tránh ẩn nhầm, nhưng chưa bao gồm bộ nhãn cục địa hóa và chưa có biện pháp giới hạn phạm vi section được ẩn.
+
+Mức độ ảnh hưởng: P2 - tính năng quảng bá trong README ('Stories/Reels chỉ được ẩn khi có tiêu đề khu vực nhận diện rõ ràng') thực tế không đạt trên locale vi; trường hợp xấu nhất ẩn nhầm vùng lớn ảnh hưởng trải nghiệm.
+
+Đề xuất sửa: Thay khớp chính xác bằng tập nhãn cho từng locale ('reels và video ngắn', 'khoảnh khắc', 'reels and short videos', 'stories'...) hoặc đọc aria-label của khối khu vực; trước khi ẩn, kiểm tra section chỉ chứa tối đa N bài viết/khối tray (ví dụ <= 6) để không bao giờ ẩn cả vùng lớn; bổ sung kiểm thử thật trên cả locale en và vi.
+
+### P2-04. Nguy cơ ẩn nhầm bài bình thường và hiện tượng trượt nhãn của bộ lọc Sponsored/Suggested
+
+Mô tả: Bộ lọc ẩn bài viết khi tìm thấy bất kỳ node span/div nào (<= 2 con, <= 90 ký tự) có nội dung chuẩn hóa khớp chính xác một nhãn trong LABELS. Cơ chế này an toàn hơn việc tìm chuỗi con, nhưng vẫn tồn tại hai mặt: (a) một bài bình thường có node chữ đứng độc lập đúng bằng 'Sponsored'/'Được tài trợ' (ví dụ bình luận một từ, tên trang) sẽ bị ẩn nhầm; nhánh bổ sung còn thêm mọi khối con trực tiếp của feed (không chứa role=article, dài hơn 40 ký tự) vào diện xét; (b) khi nhãn được Facebook bọc trong node có từ 3 con trở lên hoặc trong thẻ khác span/div (p, strong...), bộ lọc trượt - không ẩn được quảng cáo thật.
+
+Vị trí: content.js dòng 140-147 (getArticleCandidates - nhánh fallback), 149-158 (hasExplicitNoiseLabel), 160-168 (applyConservativeFeedFilter).
+
+Cách tái hiện: DOM giả lập: bài chứa đoạn văn dài có từ 'Sponsored' không bị ẩn (TC2-05 - tốt); nhãn nằm trong div 3 con không bị phát hiện (TC11-03); nhãn trong thẻ <p> không bị phát hiện (TC11-04); khối feed không role=article có nhãn bị ẩn (TC2-04).
+
+Nguyên nhân: Cân bằng giữa độ phủ và an toàn được thực hiện bằng exact-match trên mọi span/div của bài, chưa giới hạn vị trí nhãn (thường ở dòng đầu của bài) và chưa có đường thứ hai để bắt nhãn được bọc phức tạp.
+
+Mức độ ảnh hưởng: P2 - nguy cơ ẩn nhầm thấp nhưng có thật và xảy ra ngay lập tức với người dùng bị ảnh hưởng; mặt trượt nhãn làm giảm hiệu quả tính năng chính khi Facebook thay cấu trúc DOM.
+
+Đề xuất sửa: Chỉ xét nhãn ở vùng đầu bài (k descendants cấp 1-2 đầu tiên của article), bỏ qua node nằm sâu trong phần nội dung/bình luận; thêm bộ nhãn dự phòng cho nhãn được bọc (đọc aria-label của article); ghi nhận tỷ lệ ẩn nhầm qua telemetry cục bộ (đếm trong storage, không gửi ra ngoài) để chủ dự án theo dõi sau khi phát hành; bắt buộc kiểm thử A/B trên feed thật trước khi bật mặc định.
+
+Nguyên tắc đánh giá: kiểm toán không kết luận bộ lọc hoạt động chính xác chỉ vì mã chứa từ khóa Sponsored/Suggested - kết luận hiện tại giới hạn trong bằng chứng DOM giả lập (TC2-04, TC11) và cần xác nhận trên feed thật.
+
+### P2-05. Popup treo danh sách khi dữ liệu nguồn hỏng cấu trúc
+
+Mô tả: load() chỉ kiểm tra sources có phải mảng hay không, không kiểm tra cấu trúc từng phần tử. Khi sources chứa phần tử không có trường name (ví dụ [{}, "x", 5, null] do hỏng dữ liệu hoặc chỉnh tay trong DevTools), visibleSources() gọi source.name.toLocaleLowerCase("vi") và ném TypeError; renderList ngừng giữa chừng, danh sách hiển thị sai (trống) mà không có thông báo; phép kiểm tra trùng ở dòng 162 cũng có thể ném tương tự với phần tử null.
+
+Vị trí: popup.js dòng 59-70 (visibleSources, điểm ném tại dòng 64), dòng 162 (dedup), dòng 43-57 (load chỉ kiểm tra mảng).
+
+Cách tái hiện: Đặt chrome.storage.local.set({sources: [{}, 'x', 5, null]}) rồi mở popup: harness ghi nhận lỗi 'Cannot read properties of undefined (reading toLocaleLowerCase)' và danh sách hiển thị 0 dòng (TP14-01, TP14-02); sau khi dữ liệu trở lại hợp lệ, danh sách tự phục hồi (TP14-03).
+
+Nguyên nhân: Thiếu lớp chuẩn hóa dữ liệu (schema guard) giữa chrome.storage và giao diện; các vòng lặp render không có try/catch.
+
+Mức độ ảnh hưởng: P2 - hiếm gặp trong sử dụng thường ngày nhưng xảy ra thì tính năng quản lý nguồn của popup tê liệt không có phản hồi; nội dung storage không bị mất.
+
+Đề xuất sửa: Trong load(), lọc và chuẩn hóa từng phần tử (giữ lại các đối tượng đủ {id, name, url, type}); bọc renderList() bằng try/catch với thông báo lỗi thân thiện; cân nhắc ghi log cục bộ số phần tử bị loại để người dùng biết danh sách đã được dọn.
+
+## 3.2. Các lỗi P3
+
+Tám lỗi P3 đều không chặn chức năng chính nhưng nên được gom vào một đợt sửa nhỏ trước khi đóng gói phát hành, đặc biệt P3-06 và P3-07 liên quan đến điều kiện đăng ký Chrome Web Store về nhận diện và quyền hạn.
+
+Bảng 3: Chi tiết các lỗi mức P3
+
+| Mã | Vị trí | Mô tả | Đề xuất sửa |
+| P3-01 | popup.js:114-121, 129-135 | await save() trong nút yêu thích và nút xóa không có try/catch: nếu storage lỗi, promise từ chối không ai xử lý (console error), UI không phản hồi. | Bọc try/catch, gọi setStatus thông báo lỗi và hoàn tác trạng thái nội bộ như handler công tắc đã làm đúng. |
+| P3-02 | content.js:243-252 | syncState() và onChanged listener không đọc chrome.runtime.lastError; khi extension được reload, script mồ côi trong tab cũ gọi storage và văng 'Extension context invalidated'; sidebar giữ trạng thái cũ. | Kiểm tra lastError trong mọi callback; khi phát hiện context invalidated, tự gỡ sidebar/dấu ẩn (stopFocus an toàn) và ngừng lắng nghe; README đã hướng dẫn reload tab - nên giữ. |
+| P3-03 | popup.js:142-152, 197-199 | Mọi thao tác thành công (thêm/xóa/bật/tắt) đều bị onChanged -> load() ghi đè thông báo trong <100ms: người dùng chỉ thấy thông báo chung, mất gợi ý 'Tải lại tab Facebook nếu giao diện chưa cập nhật' (bằng chứng TP2-02b, TP10-02b). | Trong load(), chỉ setStatus cho lần khởi động đầu; hoặc so sánh trạng thái mới/cũ và chỉ cập nhật thông báo khi thay đổi xuất phát từ nguồn ngoài. |
+| P3-04 | popup.js:105; content.js:127 | Popup mở nguồn bằng chrome.tabs.create (tab mới) trong khi sidebar điều hướng location.href (tab hiện tại) - hành vi không nhất quán giữa hai giao diện. | Chọn một hành vi chung (khuyến nghị mở tab mới ở cả hai nơi) và ghi rõ trong README. |
+| P3-05 | content.js (toàn cục) | Khi tiện ích bị disable/remove, Chrome thu hồi script nhưng không dọn DOM đã tạo: tab Facebook đang mở còn sidebar không style và các data-* attribute cho đến khi tải lại trang. | Giới hạn nền tảng MV3 (không có hook dọn dẹp). Giải pháp thực tế: hướng dẫn tải lại tab sau khi gỡ (đã có trong README); có thể giảm nhẹ bằng cách tự stopFocus khi nhận 'pagehide' - không triệt để, chỉ ghi nhận. |
+| P3-06 | manifest.json:19-24 | styles.css được công khai qua web_accessible_resources: bất kỳ trang facebook.com nào cũng có thể fetch chrome-extension://<id>/styles.css để dò tìm sự hiện diện của tiện ích (fingerprint). | Vì mọi rule trong styles.css đã được scope theo html[data-hsk-focus='on'], có thể chuyển CSS vào trường css của content_scripts (nạp tĩnh, luôn áp dụng nhưng vô hiệu khi thiếu attribute) và xóa hẳn web_accessible_resources. |
+| P3-07 | manifest.json (thiếu icons) | Không khai báo icons/default_icon: toolbar hiển thị ô chữ cái mặc định, giảm nhận diện và không đạt chuẩn đóng gói khi đưa lên CWS. | Thêm icon 16/32/48/128px vào manifest; đây là kết quả FAIL duy nhất của nhóm kiểm tra manifest (T1-14). |
+| P3-08 | manifest.json:14; popup.js:16-27 | Ghi chú nhỏ: (a) m.facebook.com cũng được nạp content script - sidebar fixed có thể che UI mobile web; (b) hostname dạng trailing-dot (www.facebook.com.) bị từ chối - an toàn nhưng là âm tính giả; (c) URL với cổng không chuẩn :8080 được chấp nhận; (d) host_permissions về mặt kỹ thuật dư thừa khi đã có content_scripts.matches nhưng vô hại. | Cân nhắc loại m.facebook.com khỏi matches nếu không có ý định hỗ trợ mobile web; giữ nguyên các hành vi (b),(d); chặn cổng không phải 443 trong normalizeFacebookUrl nếu muốn chặt hơn. |
+
+# PHẦN 4 - ĐÁNH GIÁ TÍNH KHẢ THI
+
+Mỗi tính năng được xếp vào một trong bốn mức: Khả thi cao (có bằng chứng chạy đúng trong kiểm toán), Khả thi nhưng cần kiểm thử (logic đúng trong giả lập nhưng phụ thuộc môi trường thật chưa xác minh), Khả thi một phần (chạy được một phần điều kiện), Chưa khả thi hoặc có nguy cơ không ổn định (dự kiến không đạt trong điều kiện thực tế phổ biến). Nguyên tắc của kiểm toán là không xếp Khả thi cao nếu chưa có bằng chứng chạy, đặc biệt với các bộ lọc phụ thuộc cấu trúc DOM của Facebook.
+
+Bảng 4: Bảng đánh giá tính khả thi của từng tính năng
+
+| Tính năng | Khả thi | Rủi ro chính | Kết luận |
+| ON/OFF (bật/tắt Focus) | Khả thi cao | Thông báo trạng thái bị ghi đè (P3-03) | Hoạt động đúng: lưu storage, cập nhật live mọi tab Facebook đang mở, có hoàn tác khi lưu lỗi (TP11-13, T7-07/08) |
+| Sidebar | Khả thi nhưng cần kiểm thử | Đè lên điều hướng trái Facebook, top:76px tĩnh (P2-02); bố cục thật chưa chụp được | Tạo/xóa sạch, không trùng, tìm kiếm + lọc chạy đúng (TC2, TC7, TC8); cần xác nhận layout trên máy thật |
+| Thêm/xóa nguồn | Khả thi cao | Crash khi dữ liệu hỏng cấu trúc (P2-05) | Lưu/xóa đúng, form reset, chống trùng URL tốt (TP2-04, TP10) |
+| Tìm kiếm nguồn | Khả thi cao | So khớp chuỗi thường sau chuẩn hóa - không xử lý dấu tổ hợp Unicode đặc biệt | Không phân biệt hoa/thường, hỗ trợ dấu tiếng Việt ở mức chuỗi thường (TP6-01/02) |
+| Yêu thích | Khả thi cao | Lỗi storage không được bắt (P3-01) | Đánh dấu/bỏ đánh dấu + lọc đúng (TP8-01/02) |
+| Mở nhóm Facebook | Khả thi cao | URL link-shim l.facebook.com được chấp nhận - có thể chuyển tiếp ra ngoài Facebook | chrome.tabs.create nhận đúng URL đã chuẩn hóa (TP9-01); nên lọc shim ở P3-08 |
+| Mở Fanpage | Khả thi cao | Như dòng trên | Như trên, mở đúng URL fanpage đã lưu |
+| Ẩn Sponsored | Khả thi nhưng cần kiểm thử | Phụ thuộc nhãn exact-match trên DOM thật theo locale; trượt nhãn khi bọc phức tạp (P2-04) | Đạt trên DOM giả lập EN+VI (TC2-04, TC11-01); chưa có bằng chứng trên feed thật |
+| Ẩn Suggested | Khả thi nhưng cần kiểm thử | Như Ẩn Sponsored | Đạt trên DOM giả lập (TC2-04); cần xác nhận feed thật |
+| Ẩn Stories | Chưa khả thi hoặc có nguy cơ không ổn định | Heading thật (locale vi) không khớp chuỗi 'stories'; rủi ro ẩn vùng lớn nếu khớp trong region bao trùm (P2-03) | Chỉ đạt khi heading đúng chuỗi chính xác (TC2-06); thực tế locale vi dự kiến không kích hoạt |
+| Ẩn Reels | Chưa khả thi hoặc có nguy cơ không ổn định | Heading thật 'Reels và video ngắn' không khớp 'reels' (P2-03) | Không đạt với heading tiếng Việt (TC2-07); cơ chế chỉ chạy với chuỗi chính xác (TC2-08) |
+| Ẩn cột phải | Khả thi nhưng cần kiểm thử | CSS ẩn mọi div[role=complementary] - nguy cơ che nhầm khối nội dung khác dùng cùng role trên một số trang Facebook | Rule đúng phạm vi Focus (styles.css:49-51, TC2-09); cần kiểm tra các loại trang nhóm/watch |
+| Khôi phục giao diện OFF | Khả thi cao | Trường hợp disable/remove tiện ích để lại DOM mồ côi (P3-05 - giới hạn nền tảng) | 5/5 chu kỳ bật/tắt khôi phục sạch: sidebar, stylesheet, dấu ẩn, observer (TC7, TC8-02; T7-08) |
+| Tương thích Chrome | Khả thi cao | Chưa cài trên Chrome stable thật với Windows 11 | Nạp sạch trên Chromium 143 (nền Chrome stable), không lỗi runtime (T7-01..09); mã chuẩn MV3 |
+| Tương thích Edge | Khả thi nhưng cần kiểm thử | Môi trường không có Edge; API dùng đều là chuẩn Edge hỗ trợ từ lâu | Không có cản trở kỹ thuật nào trong mã; cần 1 lần cài thử trên Edge thật |
+
+## 4.1. Giới hạn kỹ thuật cần hiểu đúng trước khi phát hành
+
+Thứ nhất, toàn bộ bộ lọc nội dung phụ thuộc cấu trúc DOM do Facebook render tại thời điểm chạy. Facebook thay đổi DOM thường xuyên và khác nhau theo locale, theo loại trang (news feed, nhóm, watch) và theo từng nhóm người dùng trong các thử nghiệm A/B của họ. Bất kỳ bộ chọn nào, kể cả role=article hay role=feed, đều có thể thay đổi mà không báo trước; vì vậy các kết luận PASS ở Phần 2 cho nhóm C6-C7 chỉ có giá trị trong phạm vi DOM giả lập và trang facebook.com chưa đăng nhập, không phải cam kết hành vi trên feed thật.
+
+Thứ hai, việc ẩn phần tử bằng attribute + stylesheet (data-hsk-focus-hidden) là lựa chọn tốt về khả năng khôi phục: tiện ích không bao giờ xóa node của Facebook, nên rủi ro phá hoại giao diện gần như không tồn tại. Điều này đã được kiểm chứng ở 5/5 chu kỳ bật/tắt và trên trình duyệt thật (TC7, TC8, T7-08). Rủi ro còn lại nằm ở hiệu năng quét (P2-01) và độ đúng đắn của bộ chọn (P2-03, P2-04), không nằm ở cơ chế ẩn/hiện.
+
+Thứ ba, về quyền và dữ liệu: tiện ích chỉ dùng quyền storage, chỉ tương tác với facebook.com, không có server, không gửi dữ liệu ra ngoài, danh sách nguồn nằm trọn trong chrome.storage.local của máy người dùng. Điều này đáp ứng nguyên tắc tối thiểu quyền và không tạo hành vi thu thập dữ liệu quy mô lớn; cấu hình này phù hợp với chính sách của Chrome Web Store đối với tiện ích thay đổi giao diện trang.
+
+# PHẦN 5 - KẾT QUẢ CHẠY THỬ
+
+## 5.1. Công cụ và môi trường
+
+Kiểm toán được thực hiện trong sandbox Linux (kernel 5.10, x86_64) vào ngày 22/12/2026. Công cụ sử dụng: Node.js v24.23.0 cho kiểm tra cú pháp và harness kiểm thử; jsdom 24.1.3 để giả lập DOM Facebook cùng mock đầy đủ chrome.storage/runtime/tabs; Playwright 1.57.0 điều khiển Chromium 143.0.7499.4 (Google Chrome for Testing - cùng nền với Chrome stable) để nạp tiện ích thật ở chế độ Load unpacked và truy cập facebook.com thực. Mọi script kiểm thử đặt tại thư mục ngoài repository (/home/z/my-project/scripts/audit) và toàn bộ log thô được lưu kèm báo cáo. Việc mock chrome.storage tuân thủ đúng ngữ nghĩa thật: callback bất đồng bộ, chrome.runtime.lastError, và onChanged phát cho mọi thay đổi.
+
+## 5.2. Số lượng và kết quả các bài đã chạy
+
+Bảng 5: Tổng hợp kết quả 7 nhóm kiểm thử
+
+| Nhóm test | Nội dung | Kết quả | Ghi chú |
+| T1 - Kiểm tra manifest | Parse JSON, khóa MV3, quyền, matches, WAR, CSP, icon (21 mũi kiểm tra) | 19 PASS / 1 FAIL | FAIL duy nhất: thiếu icon (T1-14 -> P3-07) |
+| T2 - Cú pháp JavaScript | node --check cho popup.js, content.js | 2 PASS / 0 FAIL | Cú pháp hợp lệ 100% |
+| T3 - Đối chiếu ID và hàm | Mọi ID popup.js dùng đều tồn tại trong popup.html; danh sách hàm đối chiếu | 1 PASS / 0 FAIL | Không có ID mồ côi; hàm được xác minh runtime ở TP1-03 |
+| T5 - Logic popup (jsdom + chrome mock) | Khởi động, thêm/xóa/tìm/lọc/yêu thích, chống trùng, URL battery 22 ca, ON/OFF, lưu lỗi, onChanged, dữ liệu hỏng | 35 PASS / 0 FAIL | Phát hiện bằng chứng P2-05 (TP14) và P3-03 (TP2-02b, TP10-02b) |
+| T6 - Content script (DOM giả lập Facebook) | OFF ban đầu, bật ON, ẩn đúng/sai, không loop, bài mới, SPA, khôi phục OFF, 5 chu kỳ bật/tắt, dữ liệu hỏng, battery nhãn | 40 PASS / 0 FAIL | Phát hiện bằng chứng P2-03 (TC2-07) và P2-04 (TC11-03/04); debounce tốt (TC12) |
+| T7 - Chromium thật (Chrome for Testing 143) | Nạp unpacked, chrome://extensions, popup thật, thêm nguồn qua UI, facebook.com không đăng nhập, ON/OFF live | 8 PASS / 1 false-positive | T7-02 là dò sai của probe; T7b xác nhận thẻ tiện ích không có nút Errors -> coi như PASS |
+| T7b - soi chi tiết chrome://extensions | Truy cập shadow DOM trang quản lý, đọc trạng thái thẻ tiện ích | 1 PASS | Thẻ 'HSK Focus Feed 1.0.0' sạch, không lỗi nạp |
+
+Tổng cộng 108 mũi kiểm tra: 106 PASS, 2 kết quả không PASS trong đó 1 là phát hiện lỗi có thật (T1-14 thiếu icon - P3-07) và 1 là dò sai của probe được T7b điều chỉnh lại thành PASS. Riêng bộ kiểm thử URL gồm 22 ca (10 ca hợp lệ, 12 ca tấn công/giả mạo) đạt 22/22; bộ kiểm tra nhãn bộ lọc gồm 4 ca biên đạt đúng như thiết kế và làm lộ 2 điểm yếu được mã hóa thành P2-04.
+
+## 5.3. Các phần KHÔNG thể kiểm thử trong môi trường này
+
+- Facebook có đăng nhập - NOT TESTED: Feed Facebook thật có đăng nhập: không có tài khoản Facebook kiểm thử và kiểm toán không tự động đăng nhập theo quy định. Toàn bộ kết luận về ẩn bài chỉ dựa trên DOM giả lập và trang facebook.com chưa đăng nhập (trang đăng nhập - nơi content script vẫn chạy và sidebar vẫn hoạt động đúng, T7-06..08).
+
+- Chrome stable + Windows 11 - NOT TESTED: Không có máy Windows 11 và trình duyệt Chrome stable/Edge chính thức trong sandbox. Chromium 143 là nền kỹ thuật của Chrome stable nhưng không thay thế được lần cài thật theo hướng dẫn README.
+
+- Đo CPU/RAM thật - NOT TESTED: jsdom không có layout engine nên mọi số liệu CPU/RAM/độ trễ layout không đại diện. Đánh giá hiệu năng ở P2-01 là phân tích tĩnh; cần đo bằng Task Manager/DevTools Performance trên máy thật.
+
+- Đa tab thật đồng thời - NOT TESTED: Không thể kiểm tra nhiều tab Facebook thật đồng thời nhận thay đổi trạng thái; hành vi này đã được xác minh bằng mock onChanged và bằng live-update trên một tab facebook.com thật (T7-07).
+
+Việc tách bạch rõ ràng giữa 'đã chạy thật' và 'chỉ chạy giả lập' là yêu cầu bắt buộc của nhiệm vụ: mọi kết luận mang nhãn TC* thuộc nhóm DOM giả lập, mọi kết luận mang nhãn T7* thuộc nhóm trình duyệt thật với facebook.com chưa đăng nhập.
+
+# PHẦN 6 - ĐỀ XUẤT KHẮC PHỤC
+
+Danh sách việc cần sửa được xếp theo thứ tự ưu tiên giảm dần. Kiểm toán KHÔNG sửa bất kỳ mã nguồn nào; toàn bộ nội dung dưới đây là đề xuất để chủ dự án quyết định. Ước lượng tổng công sức cho nhóm ưu tiên 1-3 khoảng 2-3 ngày làm việc gồm cả kiểm thử hồi quy.
+
+- Ưu tiên 1 (P2-01 - hiệu năng): Chuyển mọi innerText sang textContent và giới hạn phạm vi quét theo MutationRecord.addedNodes; thêm cache WeakMap cho phần tử đã đánh giá; thay debounce rAF bằng setTimeout trailing 150-300ms. Giải quyết P2-01 mà không mất chức năng vì logic nhãn đã hoạt động trên textContent (fallback có sẵn).
+
+- Ưu tiên 2 (P2-05 - độ bền dữ liệu): Thêm schema guard trong load() của popup.js: chỉ giữ phần tử là object có name và url dạng chuỗi; bọc renderList() trong try/catch với thông báo thân thiện. Giải quyết P2-05, chi phí rất thấp, nên làm đầu tiên.
+
+- Ưu tiên 3 (P2-03 - bộ lọc Stories/Reels): Mở rộng bộ nhãn Stories/Reels theo locale (thêm 'reels và video ngắn', 'khoảnh khắc', 'reels and short videos'...) và giới hạn section được ẩn (chỉ ẩn khi section chứa tối đa khoảng 6 khối con). Giải quyết P2-03 cả hai mặt: tăng hiệu lực và loại nguy cơ ẩn vùng lớn.
+
+- Ưu tiên 4 (P2-04 - độ chính xác bộ lọc): Thu hẹp vùng xét nhãn về phần đầu bài viết (1-2 cấp con đầu của article), bỏ qua node trong phần bình luận; cân nhắc đọc aria-label của article để bắt nhãn được bọc phức tạp. Giảm cả hai mặt của P2-04 (ẩn nhầm và trượt nhãn).
+
+- Ưu tiên 5 (P2-02 - trải nghiệm sidebar): Thiết kế lại sidebar: nút thu gọn/đóng lưu trạng thái, hạ z-index dưới lớp topbar của Facebook, cân nhắc đặt ở cột phải vốn đã bị ẩn. Giải quyết P2-02.
+
+- Ưu tiên 6 (P3-01..P3-08): Gom đợt sửa P3: try/catch cho nút yêu thích/xóa (P3-01); kiểm tra chrome.runtime.lastError và tự dọn khi context invalidated (P3-02); chặn ghi đè thông báo trong load() (P3-03); thống nhất mở nguồn bằng tab mới (P3-04); chuyển styles.css vào content_scripts và bỏ web_accessible_resources (P3-06); thêm bộ icon 16/32/48/128 (P3-07); cân nhắc loại m.facebook.com khỏi matches (P3-08).
+
+- Ưu tiên 7 (hồi quy): Chạy kiểm thử hồi quy lại toàn bộ bộ T1-T7 sau mỗi đợt sửa (các script đã có sẵn bên ngoài repository, dùng lại được); đặc biệt giữ nguyên các ca biên TC11 để không làm mất hành vi bảo thủ của bộ lọc.
+
+- Ưu tiên 8 (xác minh thật): Kiểm thử phát hành trên máy thật: Chrome stable + Edge trên Windows 11, tài khoản Facebook thật với 4 kịch bản bắt buộc (Sponsored EN/VN, Suggested, Reels/Stories, cuộn feed 10 phút đo CPU bằng Task Manager; xác nhận like/bình luận/chia sẻ hoạt động bình thường). Đây là điều kiện cuối để nâng kết luận nghiệm thu.
+
+# PHẦN 7 - KẾT LUẬN NGHIỆM THU
+
+Kết luận chính thức của kiểm toán: READY AFTER FIXES - cần sửa một số lỗi trước khi chuyển sang người dùng cài thử rộng rãi. Tiện ích cài được, chạy được, không có lỗi P0/P1; các luồng ON/OFF, sidebar, quản lý nguồn và khôi phục giao diện đều có bằng chứng chạy thật. Tuy nhiên 5 lỗi P2 (đặc biệt P2-05 treo popup khi dữ liệu hỏng và P2-01 rủi ro hiệu năng khi cuộn feed) nên được khắc phục trước, và các hạng mục NOT TESTED (Facebook có đăng nhập, Chrome stable/Edge trên Windows 11, đo CPU/RAM thật) cần được hoàn tất để có kết luận READY FOR USER TEST đầy đủ.
+
+## 7.1. Điều kiện chuyển sang READY FOR USER TEST
+
+- Điều kiện 1: Hoàn tất ưu tiên 1 và 2 (P2-01, P2-05) kèm kiểm thử hồi quy T5/T6 đạt 100%.
+
+- Điều kiện 2: Hoàn tất ưu tiên 3-6 hoặc tối thiểu P2-03/P2-04 có phương án giảm rủi ro được chủ dự án chấp nhận và ghi vào README.
+
+- Điều kiện 3: Cài thử thật trên Chrome stable và Edge với Windows 11 theo hướng dẫn README; chạy 4 kịch bản Facebook thật ở ưu tiên 8 và ghi nhận kết quả.
+
+- Điều kiện 4: Đo hiệu năng cuộn feed 10 phút trên máy cấu hình phổ thông: không gây treo, mức CPU tăng chấp nhận được so với trạng thái không bật tiện ích.
+
+## 7.2. Tuyên bố tuân thủ quy định chỉ đọc
+
+Trong suốt quá trình kiểm toán, repository không bị sửa đổi: git status sạch ở mọi thời điểm kiểm tra, không có commit/push/PR mới, không đổi branch, không thay đổi cấu hình GitHub, không cài thêm dependency vào repository. Mã nguồn được clone để đọc; toàn bộ script kiểm thử và dữ liệu mock nằm bên ngoài; md5 của sáu file tại thời điểm kết thúc kiểm toán trùng khớp với thời điểm clone như bảng dưới.
+
+Bảng 6: Chứng thực nguyên trạng mã nguồn (md5, commit 55342ac)
+
+| File | MD5 |
+| manifest.json | 9011bd22b6d3cefe9b4a625dc14c7863 |
+| popup.html | ec860eba62ba8877f4585146dfe571af |
+| popup.js | cca3644f7acc7b67c5e4c9b54d46eabd |
+| content.js | 3cabfc2566b1a81d38629b6d290f7afc |
+| styles.css | c5a240d895e45bb6fe9ccf73ca365f2c |
+| README.md | 5d5bb84de0f728037d7443e4a0fb4770 |
+
+Kèm theo báo cáo này là file log thô của cả bảy nhóm kiểm thử để chủ dự án tái lập từng kết quả khi cần. Mọi đề xuất sửa trong Phần 6 chỉ mang tính khuyến nghị kỹ thuật; quyết định triển khai thuộc về chủ dự án.

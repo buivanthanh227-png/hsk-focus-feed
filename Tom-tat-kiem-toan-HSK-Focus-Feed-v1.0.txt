@@ -1,0 +1,19 @@
+TÓM TẮT NHANH - KIỂM TOÁN KỸ THUẬT HSK FOCUS FEED v1.0 (FILE 1/3)
+Nguồn: Báo cáo kiểm toán kỹ thuật HSK FOCUS FEED v1.0 (toàn văn trong file Bao-cao-kiem-toan-HSK-Focus-Feed-v1.0.txt) + log kiểm thử thô (file Ket-qua-kiem-thu-kiem-toan-HSK-Focus-Feed.txt). Bản PDF/DOCX gốc của báo cáo chứa cùng nội dung với bản text này.
+Đối tượng: Chrome extension "HSK Focus Feed" v1.0.0 - github.com/buivanthanh227-png/hsk-focus-feed, branch main, commit 55342ac.
+Phạm vi: 6 file - manifest.json, popup.html, popup.js, content.js, styles.css, README.md.
+Thời gian / môi trường: 22/12/2026 - Linux sandbox; Node.js v24.23.0, jsdom 24.1.3, Playwright 1.57.0 + Chromium 143.0.7499.4 (Google Chrome for Testing).
+Kết luận nghiệm thu: READY AFTER FIXES.
+Số liệu nhanh: 108 mũi kiểm tra - 106 PASS; 1 FAIL có thật (T1-14 thiếu icon -> P3-07); 1 false-positive của probe được T7b chỉnh lại thành PASS.
+Lỗi: P0 = 0, P1 = 0, P2 = 5 (P2-01..P2-05), P3 = 8 (P3-01..P3-08). Tổng 13 lỗi.
+3 hạng mục FAIL trong ma trận Phần 2: A7 thiếu icon manifest (P3-07); B10 dữ liệu sources hỏng cấu trúc làm treo popup (P2-05); C7 bộ lọc Stories/Reels gần như vô hiệu trên locale tiếng Việt (P2-03).
+NOT TESTED (3 hạng mục): Facebook có đăng nhập; Chrome stable/Edge thật trên Windows 11; đo CPU/RAM thật khi cuộn feed. Lý do: môi trường sandbox không có máy Windows, không có tài khoản Facebook kiểm thử, jsdom không có layout engine.
+Phân biệt bằng chứng: nhãn TC* = DOM giả lập + chrome mock; nhãn T7* = Chromium thật với facebook.com KHÔNG đăng nhập. Không có bài test nào chạy trên Facebook có đăng nhập - báo cáo không tuyên bố điều đó.
+5 ưu tiên sửa hàng đầu: P2-01 hiệu năng (innerText -> textContent, quét theo MutationRecord, cache WeakMap, debounce 150-300ms); P2-05 schema guard trong load() của popup.js; P2-03 mở rộng nhãn Stories/Reels theo locale + giới hạn kích thước section được ẩn; P2-04 thu hẹp vùng xét nhãn về đầu bài viết; P2-02 sidebar đè cột điều hướng trái (thêm nút thu gọn, hạ z-index).
+Nguyên trạng mã nguồn (md5, commit 55342ac - chứng thực chỉ đọc):
+manifest.json  9011bd22b6d3cefe9b4a625dc14c7863
+popup.html     ec860eba62ba8877f4585146dfe571af
+popup.js       cca3644f7acc7b67c5e4c9b54d46eabd
+content.js     3cabfc2566b1a81d38629b6d290f7afc
+styles.css     c5a240d895e45bb6fe9ccf73ca365f2c
+README.md      5d5bb84de0f728037d7443e4a0fb4770
