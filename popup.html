@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HSK Focus Feed</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { width: 340px; margin: 0; padding: 14px; color: #172033; background: #f8fafc; font: 13px/1.45 "Segoe UI", system-ui, sans-serif; }
+    .header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:5px; }
+    .title { font-size:16px; font-weight:750; }
+    .switch { position:relative; display:inline-flex; width:46px; height:26px; flex:none; }
+    .switch input { position:absolute; opacity:0; width:1px; height:1px; }
+    .slider { position:absolute; inset:0; border-radius:20px; background:#cbd5e1; cursor:pointer; transition:.18s; }
+    .slider:before { content:""; position:absolute; width:20px; height:20px; left:3px; top:3px; border-radius:50%; background:white; transition:.18s; box-shadow:0 1px 3px #0002; }
+    .switch input:checked + .slider { background:#0f766e; }
+    .switch input:checked + .slider:before { transform:translateX(20px); }
+    .switch input:focus-visible + .slider { outline:2px solid #0f766e; outline-offset:2px; }
+    .status { min-height:20px; margin:5px 0 12px; color:#475569; font-size:12px; }
+    .section-title { margin:12px 0 6px; font-weight:700; }
+    .form { display:grid; gap:7px; }
+    input, select, button { min-width:0; padding:8px 9px; border:1px solid #cbd5e1; border-radius:7px; font:inherit; }
+    input:focus, select:focus { outline:2px solid #99d5cb; border-color:#0f766e; }
+    button { cursor:pointer; }
+    .primary { border:0; background:#0f766e; color:white; font-weight:650; }
+    .filters { display:flex; gap:5px; margin:9px 0; }
+    .filter { flex:1; padding:6px 4px; background:white; font-size:11px; }
+    .filter[aria-pressed="true"] { border-color:#0f766e; color:#0f766e; background:#e6f4f1; font-weight:700; }
+    .list { display:flex; flex-direction:column; gap:6px; max-height:210px; overflow:auto; }
+    .item { display:flex; align-items:center; gap:7px; padding:7px; border:1px solid #e2e8f0; border-radius:7px; background:white; }
+    .item-main { flex:1; min-width:0; text-align:left; border:0; padding:0; background:transparent; }
+    .item-name { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; }
+    .item-kind { display:block; color:#64748b; font-size:11px; }
+    .icon-btn { border:0; padding:3px 5px; background:transparent; font-size:16px; }
+    .favorite { color:#b7791f; }
+    .remove { color:#dc2626; }
+    .empty { padding:12px 6px; color:#64748b; text-align:center; font-size:12px; }
+    .hint { margin-top:9px; color:#64748b; font-size:11px; }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <span class="title">HSK Focus Feed</span>
+    <label class="switch" aria-label="Bật hoặc tắt Focus">
+      <input type="checkbox" id="enabledToggle">
+      <span class="slider"></span>
+    </label>
+  </header>
+  <div class="status" id="statusText" role="status" aria-live="polite">Đang tải...</div>
+
+  <div class="section-title">Thêm nguồn Facebook</div>
+  <form class="form" id="sourceForm">
+    <input id="sourceName" type="text" maxlength="80" placeholder="Tên nhóm hoặc Fanpage" required>
+    <input id="sourceUrl" type="url" maxlength="500" placeholder="https://www.facebook.com/..." required>
+    <select id="sourceType" aria-label="Loại nguồn">
+      <option value="group">Nhóm Facebook</option>
+      <option value="page">Fanpage</option>
+    </select>
+    <button class="primary" type="submit">Thêm nguồn</button>
+  </form>
+
+  <div class="section-title">Nguồn đã lưu</div>
+  <input id="searchInput" type="search" placeholder="Tìm tên nhóm hoặc Fanpage..." aria-label="Tìm nguồn">
+  <div class="filters" aria-label="Lọc nguồn">
+    <button class="filter" data-filter="all" aria-pressed="true">Tất cả</button>
+    <button class="filter" data-filter="group" aria-pressed="false">Nhóm</button>
+    <button class="filter" data-filter="page" aria-pressed="false">Fanpage</button>
+    <button class="filter" data-filter="favorite" aria-pressed="false">★</button>
+  </div>
+  <div class="list" id="sourceList"></div>
+  <div class="hint">Danh sách được lưu trên trình duyệt này. Chọn một nguồn để mở trang Facebook gốc.</div>
+  <script src="popup.js"></script>
+</body>
+</html>
