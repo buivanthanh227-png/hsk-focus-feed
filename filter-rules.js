@@ -15,7 +15,7 @@
     const semanticRegion = normalizedTag === "SECTION" || normalizedRole === "region";
     return SECTION_LABELS.has(normalize(label)) && semanticRegion &&
       Number(childElementCount) >= 1 && Number(childElementCount) <= 12 &&
-      Number(textLength) >= 0 && Number(textLength) <= 6000 &&
+      Number(textLength) >= 20 && Number(textLength) <= 6000 &&
       hasFeed !== true && Number(articleCount) === 0;
   }
   root.HSKFocusFilterRules = Object.freeze({ normalizeLabel: normalize, isNoiseLabelCandidate, isSafeSectionCandidate });
