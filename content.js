@@ -5,7 +5,6 @@
   const utils = window.HSKFocusUtils;
   const STORAGE_DEFAULTS = { enabled: false, sources: [] };
   const SIDEBAR_ID = "hsk-focus-sidebar";
-  const STYLE_ID = "hsk-focus-styles";
   const HIDDEN_ATTR = "data-hsk-focus-hidden";
   const SECTION_HIDDEN_ATTR = "data-hsk-focus-section-hidden";
   const RAIL_HIDDEN_ATTR = "data-hsk-focus-rail-hidden";
@@ -21,15 +20,6 @@
   const pendingRoots = new Set();
   const normalize = (value) => String(value || "").replace(/\s+/g, " ").trim().toLocaleLowerCase("vi");
 
-  function ensureStyles() {
-    if (document.getElementById(STYLE_ID)) return;
-    const link = document.createElement("link");
-    link.id = STYLE_ID;
-    link.rel = "stylesheet";
-    link.href = chrome.runtime.getURL("styles.css");
-    (document.head || document.documentElement).appendChild(link);
-  }
-  function removeStyles() { document.getElementById(STYLE_ID)?.remove(); }
   function clearOwnedMarks() {
     [HIDDEN_ATTR, SECTION_HIDDEN_ATTR, RAIL_HIDDEN_ATTR].forEach((attribute) => {
       document.querySelectorAll("[" + attribute + "]").forEach((element) => element.removeAttribute(attribute));
@@ -213,12 +203,10 @@
     document.documentElement.removeAttribute("data-hsk-focus");
     document.getElementById(SIDEBAR_ID)?.remove();
     clearOwnedMarks();
-    removeStyles();
   }
   function startFocus() {
     if (!document.body) return;
     document.documentElement.setAttribute("data-hsk-focus", "on");
-    ensureStyles();
     renderSidebar();
     applyFocusFilters(document);
     if (!observer) {
