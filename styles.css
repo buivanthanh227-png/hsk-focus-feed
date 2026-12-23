@@ -55,3 +55,9 @@ html[data-hsk-focus="on"] #hsk-focus-sidebar.is-collapsed { width:auto; max-heig
   }
   html[data-hsk-focus="on"] #hsk-focus-sidebar.is-collapsed { width:auto; }
 }
+html[data-hsk-focus="on"] .hsk-filter-status {
+  padding-top: 7px;
+  border-top: 1px solid #e2e8f0;
+  color: #475569;
+  font-size: 11px;
+}
