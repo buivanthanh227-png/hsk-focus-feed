@@ -35,18 +35,22 @@
   // Compare the actual destination, not the anchor's position in Facebook's
   // frequently changing header markup. Query parameters used only for tracking
   // are ignored; profile.php IDs remain significant.
-  function matchesAllowedSourceLink(href, sources) {
+  function matchesAllowedSourceLink(href, sources, label = "") {
+    if (!Array.isArray(sources)) return false;
     const candidate = sourceIdentity(href);
-    if (!candidate || !Array.isArray(sources)) return false;
+    if (!candidate) return false;
+    const normalizedLabel = normalize(label);
     return sources.some((source) => {
       if (!source) return false;
       const wanted = sourceIdentity(source.url);
-      if (!wanted) return false;
-      if (wanted === candidate) return true;
-      // Group post permalinks commonly extend the group URL:
-      // /groups/<group-id>/posts/<post-id>.
-      return source.type === "group" && wanted.startsWith("path:/groups/") &&
-        candidate.startsWith(wanted + "/");
+      if (wanted && wanted === candidate) return true;
+      // Group post permalinks commonly extend the group URL.
+      if (source.type === "group" && wanted && wanted.startsWith("path:/groups/") &&
+          candidate.startsWith(wanted + "/")) return true;
+      // Facebook sometimes links the source using a numeric profile URL even
+      // when the user saved its vanity URL. Accept only an exact source label
+      // on a Facebook link inside the current post, never arbitrary body text.
+      return normalizedLabel.length >= 2 && normalizedLabel === normalize(source.name);
     });
   }
 
