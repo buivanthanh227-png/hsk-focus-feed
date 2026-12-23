@@ -51,7 +51,8 @@ test("content mutations are re-evaluated locally without rescanning ancestor fee
   assert.ok(source.includes('record.type === "characterData"'));
   assert.ok(source.includes("function revealSectionAncestors"));
   assert.ok(source.includes("section.removeAttribute(SECTION_HIDDEN_ATTR)"));
-  assert.ok(source.includes("while (pendingRoots.size > 200)"));
+  assert.ok(source.includes("if (pendingRoots.size > 200)"));
+  assert.ok(source.includes("pendingRoots.add(document.body)"));
   assert.ok(source.includes("applyFocusFilters(root)"));
   assert.equal(source.includes("applyFocusFilters(document);\n        } else"), false);
   assert.ok(source.includes("sidebarFilter = key"));
