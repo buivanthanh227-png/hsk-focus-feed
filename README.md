@@ -63,6 +63,17 @@ Các thay đổi này giữ nguyên version 1.0.3; chúng không thay thế vi�
 - Các thao tác ghi Popup được xếp hàng để giảm nguy cơ ghi đè thay đổi; lỗi lưu được hiển thị thay vì làm Popup dừng.
 - Sidebar chuyển sang bên phải, có nút thu gọn và bố cục riêng cho màn hình nhỏ.
 
+## Gia cố sau đợt kiểm toán độc lập (vẫn giữ v1.0.3)
+
+- MutationObserver theo dõi thay đổi text node và đánh giá lại bài viết/DOM cục bộ thay vì đưa mọi section/region tổ tiên vào hàng đợi; section ẩn có mutation bên trong được mở ra an toàn trước khi xử lý nội dung mới.
+- Hàng đợi mutation có giới hạn để tránh tích lũy quá nhiều node khi tab nền bị trì hoãn requestAnimationFrame; lỗi trong callback được bắt và ghi log.
+- Khi Facebook chuyển trang SPA, Sidebar được dựng lại nhưng bộ lọc Nhóm/Fanpage đã chọn được giữ nguyên.
+- Trạng thái ẩn của section/rail được cập nhật theo sai khác, tránh gỡ rồi áp lại toàn bộ dấu ẩn ở mỗi batch mutation.
+- Sidebar dùng z-index thấp hơn các lớp popover/dialog của Facebook, giới hạn chiều rộng/chiều cao và tính cả padding/border trong kích thước.
+- Popup chờ Promise tạo tab và hiển thị thông báo nếu Chrome từ chối thao tác.
+
+Các thay đổi trên được kiểm tra bằng GitHub Actions. Chúng chưa thay thế kiểm thử trên tài khoản Facebook đã đăng nhập và Chrome/Edge Windows 11 thực tế. Bộ nhận diện quảng cáo lồng sâu vẫn ưu tiên tránh ẩn nhầm bài học, nên có thể bỏ sót một số quảng cáo.
+
 ## Giới hạn quan trọng
 
 Facebook thường xuyên thay đổi DOM, ngôn ngữ và nhãn giao diện. Bộ lọc Sponsored/Suggested ưu tiên tránh ẩn nhầm hơn là cố gắng nhận diện mọi bài quảng cáo. Vì vậy một số bài quảng cáo có thể không bị ẩn nếu Facebook không cung cấp nhãn/header rõ ràng.
