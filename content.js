@@ -203,9 +203,19 @@
   function queueRoot(root) {
     if (!root || (root.nodeType !== Node.ELEMENT_NODE && root.nodeType !== Node.DOCUMENT_NODE)) return;
     if (root.nodeType === Node.ELEMENT_NODE && (root.id === SIDEBAR_ID || root.closest("#" + SIDEBAR_ID))) return;
+    // If a background tab accumulates too many roots, collapse to one bounded full scan
+    // rather than dropping older nodes and leaving some newly loaded posts unfiltered.
+    if (pendingRoots.has(document.body)) return;
+    if (root === document.body) {
+      pendingRoots.clear();
+      pendingRoots.add(document.body);
+      return;
+    }
     pendingRoots.add(root);
-    // A background tab can delay rAF; cap retained nodes to avoid unbounded growth.
-    while (pendingRoots.size > 200) pendingRoots.delete(pendingRoots.values().next().value);
+    if (pendingRoots.size > 200) {
+      pendingRoots.clear();
+      pendingRoots.add(document.body);
+    }
   }
   function scheduleFilters(records) {
     for (const record of records) {
