@@ -109,6 +109,17 @@ Kiểm thử thủ công sau khi cài:
 ## Phiên bản
 
 - Project: HSK Focus Feed
-- Version: 1.0.3
+- Version: 1.1.4
 - Platform: Chrome / Microsoft Edge
 - Initial target: Windows 11
+
+
+## Bản 1.1.4 — sửa nhận diện bài đăng theo nguồn
+
+- Bổ sung nhận diện bài viết qua `role="article"`, các FeedUnit pagelet và marker feed story thường gặp.
+- Ưu tiên khối FeedUnit ngoài cùng khi Facebook lồng các phần tử bài viết.
+- So khớp nguồn bằng URL chuẩn hóa; bổ sung đối chiếu nhãn liên kết nguồn chính xác khi Facebook dùng profile URL thay cho vanity URL.
+- Sidebar hiển thị số bài đã nhận diện và số bài được giữ lại để hỗ trợ chẩn đoán.
+- Tăng version lên 1.1.4 để phân biệt bản thử nghiệm này với 1.1.0.
+
+**Lưu ý:** bản này cần kiểm thử trên Facebook đã đăng nhập. Nếu Sidebar báo “Chưa nhận diện được khung bài đăng Facebook”, cấu trúc feed trên tài khoản đó chưa được bộ chọn hiện tại nhận ra. Nếu số bài nhận diện lớn hơn 0 nhưng giữ lại 0, cần xem HTML của một bài đăng để hoàn thiện quy tắc xác định nguồn.
