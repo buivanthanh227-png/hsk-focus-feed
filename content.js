@@ -47,19 +47,36 @@
     const sources = utils.sanitizeSources(currentState.sources);
     if (!sources.length) return false;
 
-    // Facebook renders the originating Page/Group link in different places:
-    // header, attribution/context row, or an accessible link outside <header>.
-    // Search links inside this post only and compare their canonical destination.
-    // This deliberately does not inspect links elsewhere on the page.
+    // Facebook may expose the source as a canonical URL, profile.php ID,
+    // or a source-name link whose destination differs from the saved vanity URL.
     return [...article.querySelectorAll("a[href]")].some((anchor) =>
-      filterRules.matchesAllowedSourceLink(anchor.getAttribute("href"), sources)
+      filterRules.matchesAllowedSourceLink(
+        anchor.getAttribute("href"),
+        sources,
+        anchor.innerText || anchor.getAttribute("aria-label") || anchor.textContent
+      )
     );
   }
   function applySourceAllowlist(root = document) {
-    getArticleCandidates(root).forEach((article) => {
-      if (articleHasAllowedSource(article)) article.removeAttribute(SOURCE_HIDDEN_ATTR);
-      else article.setAttribute(SOURCE_HIDDEN_ATTR, "1");
+    const articles = getArticleCandidates(root);
+    let allowed = 0;
+    articles.forEach((article) => {
+      if (articleHasAllowedSource(article)) {
+        allowed += 1;
+        article.removeAttribute(SOURCE_HIDDEN_ATTR);
+      } else {
+        article.setAttribute(SOURCE_HIDDEN_ATTR, "1");
+      }
     });
+    const status = document.querySelector("#" + SIDEBAR_ID + " .hsk-filter-status");
+    if (status) {
+      status.textContent = articles.length
+        ? "Đã nhận diện " + articles.length + " bài · giữ lại " + allowed
+        : "Chưa nhận diện được khung bài đăng Facebook";
+      status.dataset.detected = String(articles.length);
+      status.dataset.allowed = String(allowed);
+    }
+    return { detected: articles.length, allowed };
   }
   function renderSidebar() {
     document.getElementById(SIDEBAR_ID)?.remove();
@@ -114,6 +131,11 @@
       filterBar.appendChild(button);
     });
     body.append(filterBar, list);
+    const filterStatus = document.createElement("div");
+    filterStatus.className = "hsk-filter-status";
+    filterStatus.setAttribute("role", "status");
+    filterStatus.textContent = "Đang khởi tạo bộ lọc...";
+    body.appendChild(filterStatus);
     aside.append(body);
     function renderSources() {
       list.replaceChildren();
@@ -152,15 +174,24 @@
     if (root.querySelectorAll) elements.push(...root.querySelectorAll(selector));
     return elements;
   }
+  const ARTICLE_SELECTOR = [
+    '[role="article"]',
+    '[data-pagelet^="FeedUnit_"]',
+    '[data-pagelet^="FeedUnit"]',
+    '[data-testid="fbfeed_story"]'
+  ].join(", ");
+
   function getArticleCandidates(root) {
-    const candidates = new Set(elementsWithin(root, '[role="article"]'));
+    const candidates = new Set(elementsWithin(root, ARTICLE_SELECTOR));
     if (root.nodeType === Node.ELEMENT_NODE) {
-      const parentArticle = root.closest('[role="article"]');
+      const parentArticle = root.closest(ARTICLE_SELECTOR);
       if (parentArticle) candidates.add(parentArticle);
     }
+    // Prefer the outermost feed unit when Facebook nests an accessible article
+    // inside it; never treat a child comment/article as a separate feed post.
     return [...candidates].filter((article) =>
       !article.closest("#" + SIDEBAR_ID) &&
-      (!article.parentElement || article.parentElement.closest('[role="article"]') === null)
+      (!article.parentElement || !article.parentElement.closest(ARTICLE_SELECTOR))
     );
   }
   function hasExplicitNoiseLabel(article) {
@@ -248,7 +279,7 @@
       const target = record.target.nodeType === Node.ELEMENT_NODE ? record.target : record.target.parentElement;
       if (target?.closest("#" + SIDEBAR_ID)) continue;
       revealSectionAncestors(target);
-      const targetArticle = target?.closest('[role="article"]');
+      const targetArticle = target?.closest(ARTICLE_SELECTOR);
       if (targetArticle) queueRoot(targetArticle);
       else if (record.type === "characterData" && target) queueRoot(target);
       record.addedNodes.forEach((node) => {
