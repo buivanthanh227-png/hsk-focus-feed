@@ -38,3 +38,28 @@ test("large, feed-like or article-containing regions are never hidden", () => {
   assert.equal(rules.isSafeSectionCandidate({ ...base, articleCount: 1 }), false);
   assert.equal(rules.isSafeSectionCandidate({ ...base, tagName: "MAIN" }), false);
 });
+
+
+test("allowlist matches a Page link anywhere inside the post by canonical Facebook URL", () => {
+  const sources = [{ type: "page", name: "HSK Page", url: "https://www.facebook.com/hsk.page/" }];
+  assert.equal(rules.matchesAllowedSourceLink("https://www.facebook.com/hsk.page/?ref=feed", sources), true);
+  assert.equal(rules.matchesAllowedSourceLink("https://www.facebook.com/other.page/", sources), false);
+});
+
+test("allowlist matches Group links and ignores trailing slashes and tracking parameters", () => {
+  const sources = [{ type: "group", name: "HSK Group", url: "https://www.facebook.com/groups/123456/" }];
+  assert.equal(rules.matchesAllowedSourceLink("/groups/123456/?multi_permalinks=1", sources), true);
+  assert.equal(rules.matchesAllowedSourceLink("https://www.facebook.com/groups/123456/posts/99", sources), false);
+});
+
+test("profile.php sources are matched by numeric ID and reject non-Facebook URLs", () => {
+  const sources = [{ type: "page", name: "Page", url: "https://www.facebook.com/profile.php?id=12345" }];
+  assert.equal(rules.matchesAllowedSourceLink("https://facebook.com/profile.php?ref=page_internal&id=12345", sources), true);
+  assert.equal(rules.matchesAllowedSourceLink("https://example.com/profile.php?id=12345", sources), false);
+  assert.equal(rules.matchesAllowedSourceLink("https://www.facebook.com/profile.php?id=999", sources), false);
+});
+
+test("allowlist rejects missing or malformed source lists and invalid links", () => {
+  assert.equal(rules.matchesAllowedSourceLink("https://www.facebook.com/page", []), false);
+  assert.equal(rules.matchesAllowedSourceLink("javascript:alert(1)", [{ url: "https://www.facebook.com/page" }]), false);
+});
