@@ -21,12 +21,12 @@
   function sourceIdentity(raw) {
     try {
       const url = new URL(raw, "https://www.facebook.com");
-      const host = url.hostname.toLowerCase().replace(/^www\\./, "");
+      const host = url.hostname.toLowerCase().replace(/^www\./, "");
       if (url.protocol !== "https:" || host !== "facebook.com") return null;
-      const path = url.pathname.replace(/\\/+$/, "") || "/";
+      const path = url.pathname.replace(/\/+$/, "") || "/";
       if (path.toLowerCase() === "/profile.php") {
         const id = url.searchParams.get("id");
-        return id && /^\\d+$/.test(id) ? "profile:" + id : null;
+        return id && /^\d+$/.test(id) ? "profile:" + id : null;
       }
       return "path:" + path.toLowerCase();
     } catch { return null; }
