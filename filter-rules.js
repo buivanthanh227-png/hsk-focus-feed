@@ -38,7 +38,16 @@
   function matchesAllowedSourceLink(href, sources) {
     const candidate = sourceIdentity(href);
     if (!candidate || !Array.isArray(sources)) return false;
-    return sources.some((source) => source && sourceIdentity(source.url) === candidate);
+    return sources.some((source) => {
+      if (!source) return false;
+      const wanted = sourceIdentity(source.url);
+      if (!wanted) return false;
+      if (wanted === candidate) return true;
+      // Group post permalinks commonly extend the group URL:
+      // /groups/<group-id>/posts/<post-id>.
+      return source.type === "group" && wanted.startsWith("path:/groups/") &&
+        candidate.startsWith(wanted + "/");
+    });
   }
 
   root.HSKFocusFilterRules = Object.freeze({
