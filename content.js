@@ -1,14 +1,18 @@
 (() => {
   "use strict";
+  const utils = window.HSKFocusUtils;
+  const filterRules = window.HSKFocusFilterRules;
+  if (!utils || !filterRules) {
+    console.error("[HSK Focus Feed] Required scripts did not load; focus mode was not started.");
+    return;
+  }
   if (window.__HSK_FOCUS_FEED_INITIALIZED__) return;
   window.__HSK_FOCUS_FEED_INITIALIZED__ = true;
-  const utils = window.HSKFocusUtils;
   const STORAGE_DEFAULTS = { enabled: false, sources: [] };
   const SIDEBAR_ID = "hsk-focus-sidebar";
   const HIDDEN_ATTR = "data-hsk-focus-hidden";
   const SECTION_HIDDEN_ATTR = "data-hsk-focus-section-hidden";
   const RAIL_HIDDEN_ATTR = "data-hsk-focus-rail-hidden";
-  const filterRules = window.HSKFocusFilterRules;
   let observer = null;
   let currentState = { enabled: false, sources: [] };
   let scheduled = false;
@@ -77,6 +81,7 @@
     [["all", "Tất cả"], ["group", "Nhóm"], ["page", "Fanpage"], ["favorite", "★ Yêu thích"]].forEach(([key, label]) => {
       const button = createButton(label, key === activeFilter, () => {
         activeFilter = key;
+        sidebarFilter = key;
         filterButtons.forEach(({ key: itemKey, button: itemButton }) => itemButton.classList.toggle("is-active", itemKey === activeFilter));
         renderSources();
       });
@@ -171,34 +176,49 @@
     return [...found];
   }
   function applyFocusFilters(root = document) {
-    elementsWithin(root, "[" + SECTION_HIDDEN_ATTR + "]").forEach((section) => section.removeAttribute(SECTION_HIDDEN_ATTR));
-    elementsWithin(root, "[" + RAIL_HIDDEN_ATTR + "]").forEach((rail) => rail.removeAttribute(RAIL_HIDDEN_ATTR));
+    const safeSections = new Set(findStandaloneSections(root));
+    elementsWithin(root, "[" + SECTION_HIDDEN_ATTR + "]").forEach((section) => {
+      if (!safeSections.has(section)) section.removeAttribute(SECTION_HIDDEN_ATTR);
+    });
+    const safeRails = new Set(elementsWithin(root, '[data-pagelet="RightRail"], [data-pagelet="FeedRightRail"]'));
+    elementsWithin(root, "[" + RAIL_HIDDEN_ATTR + "]").forEach((rail) => {
+      if (!safeRails.has(rail)) rail.removeAttribute(RAIL_HIDDEN_ATTR);
+    });
     getArticleCandidates(root).forEach((article) => {
       if (hasExplicitNoiseLabel(article)) article.setAttribute(HIDDEN_ATTR, "1");
       else article.removeAttribute(HIDDEN_ATTR);
     });
-    findStandaloneSections(root).forEach((section) => section.setAttribute(SECTION_HIDDEN_ATTR, "1"));
-    elementsWithin(root, '[data-pagelet="RightRail"], [data-pagelet="FeedRightRail"]')
-      .forEach((rail) => rail.setAttribute(RAIL_HIDDEN_ATTR, "1"));
+    safeSections.forEach((section) => section.setAttribute(SECTION_HIDDEN_ATTR, "1"));
+    safeRails.forEach((rail) => rail.setAttribute(RAIL_HIDDEN_ATTR, "1"));
   }
-  function addSectionAncestors(node) {
+  function revealSectionAncestors(node) {
     let section = node?.closest("section, [role='region']");
     while (section && !section.closest("#" + SIDEBAR_ID)) {
-      pendingRoots.add(section);
+      // A mutation inside a hidden section makes its new contents unknown.
+      // Reveal conservatively instead of rescanning a potentially huge feed region.
+      section.removeAttribute(SECTION_HIDDEN_ATTR);
       section = section.parentElement?.closest("section, [role='region']") || null;
     }
+  }
+  function queueRoot(root) {
+    if (!root || (root.nodeType !== Node.ELEMENT_NODE && root.nodeType !== Node.DOCUMENT_NODE)) return;
+    if (root.nodeType === Node.ELEMENT_NODE && (root.id === SIDEBAR_ID || root.closest("#" + SIDEBAR_ID))) return;
+    pendingRoots.add(root);
+    // A background tab can delay rAF; cap retained nodes to avoid unbounded growth.
+    while (pendingRoots.size > 200) pendingRoots.delete(pendingRoots.values().next().value);
   }
   function scheduleFilters(records) {
     for (const record of records) {
       const target = record.target.nodeType === Node.ELEMENT_NODE ? record.target : record.target.parentElement;
       if (target?.closest("#" + SIDEBAR_ID)) continue;
+      revealSectionAncestors(target);
       const targetArticle = target?.closest('[role="article"]');
-      if (targetArticle) pendingRoots.add(targetArticle);
-      if (target) addSectionAncestors(target);
+      if (targetArticle) queueRoot(targetArticle);
+      else if (record.type === "characterData" && target) queueRoot(target);
       record.addedNodes.forEach((node) => {
-        if (node.nodeType !== Node.ELEMENT_NODE || node.id === SIDEBAR_ID || node.closest("#" + SIDEBAR_ID)) return;
-        pendingRoots.add(node);
-        addSectionAncestors(node);
+        if (node.nodeType !== Node.ELEMENT_NODE) return;
+        revealSectionAncestors(node);
+        queueRoot(node);
       });
     }
     if (scheduled || !pendingRoots.size || !currentState.enabled) return;
@@ -208,8 +228,11 @@
       if (!currentState.enabled) { pendingRoots.clear(); return; }
       const roots = [...pendingRoots];
       pendingRoots.clear();
-      roots.filter((node) => !roots.some((other) => other !== node && other.contains(node)))
-        .forEach((root) => applyFocusFilters(root));
+      roots.filter((node) => node.isConnected && !roots.some((other) => other !== node && other.contains(node)))
+        .forEach((root) => {
+          try { applyFocusFilters(root); }
+          catch (error) { console.error("[HSK Focus Feed] Could not re-evaluate a changed DOM region.", error); }
+        });
     });
   }
   function stopFocus() {
@@ -229,10 +252,10 @@
         if (location.href !== lastUrl) {
           lastUrl = location.href;
           renderSidebar();
-          applyFocusFilters(document);
-        } else scheduleFilters(records);
+        }
+        scheduleFilters(records);
       });
-      observer.observe(document.body, { childList: true, subtree: true });
+      observer.observe(document.body, { childList: true, subtree: true, characterData: true });
     }
   }
   function applyState(state) {
