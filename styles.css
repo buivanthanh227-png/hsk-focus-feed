@@ -43,7 +43,8 @@ html[data-hsk-focus="on"] .hsk-source-list { display: flex; flex-direction: colu
 html[data-hsk-focus="on"] .hsk-empty { padding: 10px 4px; color: #64748b; font-size: 12px; }
 html[data-hsk-focus="on"] [data-hsk-focus-hidden="1"],
 html[data-hsk-focus="on"] [data-hsk-focus-section-hidden="1"],
-html[data-hsk-focus="on"] [data-hsk-focus-rail-hidden="1"] { display: none !important; }
+html[data-hsk-focus="on"] [data-hsk-focus-rail-hidden="1"],
+html[data-hsk-focus="on"] [data-hsk-focus-source-hidden="1"] { display: none !important; }
 html[data-hsk-focus="on"] #hsk-focus-sidebar.is-collapsed .hsk-sidebar-body { display:none; }
 html[data-hsk-focus="on"] #hsk-focus-sidebar.is-collapsed { width:auto; max-height:none; }
 
