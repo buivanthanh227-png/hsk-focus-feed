@@ -40,7 +40,7 @@
   function sourcePath(url) {
     try {
       const parsed = new URL(url, location.origin);
-      return parsed.pathname.replace(/\\/+$/, "") || "/";
+      return parsed.pathname.replace(/\/+$/, "") || "/";
     } catch { return ""; }
   }
   function articleHasAllowedSource(article) {
@@ -57,14 +57,14 @@
       let href;
       try { href = new URL(anchor.getAttribute("href"), location.origin); } catch { continue; }
       if (href.hostname !== "www.facebook.com" && href.hostname !== "facebook.com") continue;
-      const path = href.pathname.replace(/\\/+$/, "") || "/";
+      const path = href.pathname.replace(/\/+$/, "") || "/";
       const label = normalize(anchor.textContent);
       for (const source of sources) {
         const wanted = sourcePath(source.url);
         if (!wanted || path !== wanted) continue;
         if (label && label === normalize(source.name)) return true;
         // Group title links can be rendered as a short link without a stable text label.
-        if (source.type === "group" && /^\\/groups\\/[^/]+$/i.test(wanted)) return true;
+        if (source.type === "group" && /^\/groups\/[^/]+$/i.test(wanted)) return true;
       }
     }
     return false;
@@ -227,6 +227,7 @@
       if (hasExplicitNoiseLabel(article)) article.setAttribute(HIDDEN_ATTR, "1");
       else article.removeAttribute(HIDDEN_ATTR);
     });
+    applySourceAllowlist(root);
     safeSections.forEach((section) => section.setAttribute(SECTION_HIDDEN_ATTR, "1"));
     safeRails.forEach((rail) => rail.setAttribute(RAIL_HIDDEN_ATTR, "1"));
   }
