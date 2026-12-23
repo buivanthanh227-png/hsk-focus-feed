@@ -39,6 +39,9 @@ test("content filtering avoids broad complementary and full-page text scans", ()
   assert.ok(source.includes("section.querySelector('[role=\"feed\"], main')"));
   assert.ok(source.includes("function revealSectionAncestors"));
   assert.ok(source.includes("filterRules.isNoiseLabelCandidate"));
+  assert.ok(source.includes("function articleHasAllowedSource"));
+  assert.ok(source.includes("function applySourceAllowlist"));
+  assert.ok(source.includes("SOURCE_HIDDEN_ATTR"));
   assert.ok(source.includes("filterRules.isSafeSectionCandidate"));
   assert.ok(source.includes('window.open(source.url, "_blank", "noopener,noreferrer")'));
   const popup = fs.readFileSync(path.join(root, "popup.js"), "utf8");
