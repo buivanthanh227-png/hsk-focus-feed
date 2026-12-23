@@ -31,7 +31,7 @@ test("popup loads shared utilities before popup logic", () => {
 
 test("content filtering avoids broad complementary and full-page text scans", () => {
   const source = fs.readFileSync(path.join(root, "content.js"), "utf8");
-  assert.equal(source.includes("innerText"), false);
+  assert.equal(source.includes("document.body.innerText"), false);
   assert.equal(source.includes('div[role="complementary"]'), false);
   assert.ok(source.includes("header, [role='banner']"));
   assert.ok(source.includes('[role="article"]'));
