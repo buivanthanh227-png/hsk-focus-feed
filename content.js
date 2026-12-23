@@ -13,6 +13,7 @@
   const HIDDEN_ATTR = "data-hsk-focus-hidden";
   const SECTION_HIDDEN_ATTR = "data-hsk-focus-section-hidden";
   const RAIL_HIDDEN_ATTR = "data-hsk-focus-rail-hidden";
+  const SOURCE_HIDDEN_ATTR = "data-hsk-focus-source-hidden";
   let observer = null;
   let currentState = { enabled: false, sources: [] };
   let scheduled = false;
@@ -24,7 +25,7 @@
   const normalize = (value) => String(value || "").replace(/\s+/g, " ").trim().toLocaleLowerCase("vi");
 
   function clearOwnedMarks() {
-    [HIDDEN_ATTR, SECTION_HIDDEN_ATTR, RAIL_HIDDEN_ATTR].forEach((attribute) => {
+    [HIDDEN_ATTR, SECTION_HIDDEN_ATTR, RAIL_HIDDEN_ATTR, SOURCE_HIDDEN_ATTR].forEach((attribute) => {
       document.querySelectorAll("[" + attribute + "]").forEach((element) => element.removeAttribute(attribute));
     });
   }
@@ -35,6 +36,41 @@
     button.textContent = label;
     button.addEventListener("click", onClick);
     return button;
+  }
+  function sourcePath(url) {
+    try {
+      const parsed = new URL(url, location.origin);
+      return parsed.pathname.replace(/\\/+$/, "") || "/";
+    } catch { return ""; }
+  }
+  function articleHasAllowedSource(article) {
+    const sources = utils.sanitizeSources(currentState.sources);
+    if (!sources.length) return false;
+    const candidates = new Set();
+    article.querySelectorAll('header a[href], [role="banner"] a[href], [data-ad-rendering-role="profile_name"] a[href], h2 a[href], h3 a[href]').forEach((anchor) => candidates.add(anchor));
+    const articleHeader = article.querySelector("header, [role='banner']");
+    if (articleHeader) articleHeader.querySelectorAll("a[href]").forEach((anchor) => candidates.add(anchor));
+    for (const anchor of candidates) {
+      let href;
+      try { href = new URL(anchor.getAttribute("href"), location.origin); } catch { continue; }
+      if (href.hostname !== "www.facebook.com" && href.hostname !== "facebook.com") continue;
+      const path = href.pathname.replace(/\\/+$/, "") || "/";
+      const label = normalize(anchor.textContent);
+      for (const source of sources) {
+        const wanted = sourcePath(source.url);
+        if (!wanted || path !== wanted) continue;
+        if (label && label === normalize(source.name)) return true;
+        // Group title links can be rendered as a short link without a stable text label.
+        if (source.type === "group" && /^\\/groups\\/[^/]+$/i.test(wanted)) return true;
+      }
+    }
+    return false;
+  }
+  function applySourceAllowlist(root = document) {
+    getArticleCandidates(root).forEach((article) => {
+      if (articleHasAllowedSource(article)) article.removeAttribute(SOURCE_HIDDEN_ATTR);
+      else article.setAttribute(SOURCE_HIDDEN_ATTR, "1");
+    });
   }
   function renderSidebar() {
     document.getElementById(SIDEBAR_ID)?.remove();
