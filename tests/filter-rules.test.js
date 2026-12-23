@@ -49,7 +49,8 @@ test("allowlist matches a Page link anywhere inside the post by canonical Facebo
 test("allowlist matches Group links and ignores trailing slashes and tracking parameters", () => {
   const sources = [{ type: "group", name: "HSK Group", url: "https://www.facebook.com/groups/123456/" }];
   assert.equal(rules.matchesAllowedSourceLink("/groups/123456/?multi_permalinks=1", sources), true);
-  assert.equal(rules.matchesAllowedSourceLink("https://www.facebook.com/groups/123456/posts/99", sources), false);
+  assert.equal(rules.matchesAllowedSourceLink("https://www.facebook.com/groups/123456/posts/99", sources), true);
+  assert.equal(rules.matchesAllowedSourceLink("https://www.facebook.com/groups/999999/posts/99", sources), false);
 });
 
 test("profile.php sources are matched by numeric ID and reject non-Facebook URLs", () => {
