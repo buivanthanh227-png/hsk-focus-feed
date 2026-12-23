@@ -47,7 +47,10 @@
     const sources = utils.sanitizeSources(currentState.sources);
     if (!sources.length) return false;
     const candidates = new Set();
-    article.querySelectorAll('header a[href], [role="banner"] a[href], [data-ad-rendering-role="profile_name"] a[href], h2 a[href], h3 a[href]').forEach((anchor) => candidates.add(anchor));
+    article.querySelectorAll('header a[href], [role="banner"] a[href], [data-ad-rendering-role="profile_name"], h2 a[href], h3 a[href]').forEach((node) => {
+      if (node.matches("a[href]")) candidates.add(node);
+      node.querySelectorAll?.("a[href]").forEach((anchor) => candidates.add(anchor));
+    });
     const articleHeader = article.querySelector("header, [role='banner']");
     if (articleHeader) articleHeader.querySelectorAll("a[href]").forEach((anchor) => candidates.add(anchor));
     for (const anchor of candidates) {
