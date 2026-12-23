@@ -44,6 +44,8 @@ test("allowlist matches a Page link anywhere inside the post by canonical Facebo
   const sources = [{ type: "page", name: "HSK Page", url: "https://www.facebook.com/hsk.page/" }];
   assert.equal(rules.matchesAllowedSourceLink("https://www.facebook.com/hsk.page/?ref=feed", sources), true);
   assert.equal(rules.matchesAllowedSourceLink("https://www.facebook.com/other.page/", sources), false);
+  assert.equal(rules.matchesAllowedSourceLink("https://www.facebook.com/profile.php?id=555", sources, "HSK Page"), true);
+  assert.equal(rules.matchesAllowedSourceLink("https://www.facebook.com/profile.php?id=555", sources, "A different page"), false);
 });
 
 test("allowlist matches Group links and ignores trailing slashes and tracking parameters", () => {
