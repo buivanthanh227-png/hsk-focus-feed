@@ -6,7 +6,7 @@ HSK Focus Feed là tiện ích mở rộng Manifest V3 dành cho Google Chrome v
 
 ## Trạng thái
 
-- Phiên bản: 1.0.3 (bản sửa lỗi sau kiểm toán, cần người dùng thử nghiệm trên Facebook đã đăng nhập).
+- Phiên bản: 1.1.0 (bổ sung lọc bảng tin theo danh sách nguồn; cần kiểm thử DOM Facebook thực tế).
 - Nền tảng mục tiêu: Windows 11 + Google Chrome; Microsoft Edge tương thích theo Manifest V3.
 - Bản sửa tập trung vào nguyên tắc không ẩn nhầm nội dung học tập.
 
@@ -16,7 +16,7 @@ HSK Focus Feed là tiện ích mở rộng Manifest V3 dành cho Google Chrome v
 - Thêm nguồn Facebook bằng tên, URL và loại nguồn (Nhóm/Fanpage).
 - Xóa nguồn, tìm kiếm, lọc theo loại và đánh dấu yêu thích.
 - Sidebar trong Facebook với các bộ lọc Tất cả, Nhóm, Fanpage và Yêu thích.
-- Chọn nguồn trong Popup hoặc Sidebar để mở trang Facebook gốc trong tab mới.
+- Chỉ giữ lại bài đăng có nguồn được nhận diện khớp với URL nhóm/Fanpage đã lưu; bài không xác định được nguồn sẽ bị ẩn khi Focus bật.\n- Chọn nguồn trong Popup hoặc Sidebar để mở trang Facebook gốc trong tab mới.
 - Sidebar đặt bên phải, có thể thu gọn; trên màn hình nhỏ chuyển xuống góc dưới.
 - Khi OFF, Extension gỡ sidebar, các dấu ẩn do Extension thêm và MutationObserver. CSS khai báo tĩnh vẫn được trình duyệt nạp nhưng chỉ có hiệu lực khi thuộc tính Focus bật.
 
@@ -74,7 +74,7 @@ Các thay đổi này giữ nguyên version 1.0.3; chúng không thay thế vi�
 
 Các thay đổi trên được kiểm tra bằng GitHub Actions. Chúng chưa thay thế kiểm thử trên tài khoản Facebook đã đăng nhập và Chrome/Edge Windows 11 thực tế. Bộ nhận diện quảng cáo lồng sâu vẫn ưu tiên tránh ẩn nhầm bài học, nên có thể bỏ sót một số quảng cáo.
 
-## Giới hạn quan trọng
+## Lọc bảng tin theo nguồn (v1.1.0)\n\nKhi Focus bật, tiện ích chỉ cho hiển thị bài đăng mà có liên kết nguồn trong vùng tiêu đề/nhận diện tác giả khớp với URL nhóm hoặc Fanpage đã lưu. Bài đăng không xác định được nguồn sẽ bị ẩn theo nguyên tắc allowlist. Facebook có thể thay đổi DOM hoặc không cung cấp liên kết nguồn rõ ràng; vì vậy một số bài từ nguồn đã chọn có thể bị ẩn nhầm. Cần kiểm thử trên feed thực tế và điều chỉnh bộ nhận diện theo DOM Facebook hiện hành.\n\n## Giới hạn quan trọng
 
 Facebook thường xuyên thay đổi DOM, ngôn ngữ và nhãn giao diện. Bộ lọc Sponsored/Suggested ưu tiên tránh ẩn nhầm hơn là cố gắng nhận diện mọi bài quảng cáo. Vì vậy một số bài quảng cáo có thể không bị ẩn nếu Facebook không cung cấp nhãn/header rõ ràng.
 
