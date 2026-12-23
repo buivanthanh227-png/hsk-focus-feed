@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "HSK Focus Feed",
-  "version": "1.1.0",
+  "version": "1.1.4",
   "description": "Chế độ tập trung Facebook với danh sách nhóm và Fanpage phục vụ học tiếng Trung.",
   "permissions": [
     "storage"
