@@ -18,5 +18,33 @@
       Number(textLength) >= 20 && Number(textLength) <= 6000 &&
       hasFeed !== true && Number(articleCount) === 0;
   }
-  root.HSKFocusFilterRules = Object.freeze({ normalizeLabel: normalize, isNoiseLabelCandidate, isSafeSectionCandidate });
+  function sourceIdentity(raw) {
+    try {
+      const url = new URL(raw, "https://www.facebook.com");
+      const host = url.hostname.toLowerCase().replace(/^www\\./, "");
+      if (url.protocol !== "https:" || host !== "facebook.com") return null;
+      const path = url.pathname.replace(/\\/+$/, "") || "/";
+      if (path.toLowerCase() === "/profile.php") {
+        const id = url.searchParams.get("id");
+        return id && /^\\d+$/.test(id) ? "profile:" + id : null;
+      }
+      return "path:" + path.toLowerCase();
+    } catch { return null; }
+  }
+
+  // Compare the actual destination, not the anchor's position in Facebook's
+  // frequently changing header markup. Query parameters used only for tracking
+  // are ignored; profile.php IDs remain significant.
+  function matchesAllowedSourceLink(href, sources) {
+    const candidate = sourceIdentity(href);
+    if (!candidate || !Array.isArray(sources)) return false;
+    return sources.some((source) => source && sourceIdentity(source.url) === candidate);
+  }
+
+  root.HSKFocusFilterRules = Object.freeze({
+    normalizeLabel: normalize,
+    isNoiseLabelCandidate,
+    isSafeSectionCandidate,
+    matchesAllowedSourceLink
+  });
 })();
