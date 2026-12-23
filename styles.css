@@ -3,12 +3,13 @@ html[data-hsk-focus="on"] #hsk-focus-sidebar {
   top: 76px;
   right: 12px;
   left: auto;
-  z-index: 2147483000;
+  z-index: 50;
   display: flex;
   flex-direction: column;
   gap: 9px;
-  width: 252px;
-  max-height: calc(100vh - 90px);
+  width: min(252px, calc(100vw - 24px));
+  max-height: min(52vh, 520px);
+  box-sizing: border-box;
   overflow: auto;
   padding: 13px;
   border: 1px solid #dbe3ec;
@@ -49,7 +50,7 @@ html[data-hsk-focus="on"] #hsk-focus-sidebar.is-collapsed { width:auto; max-heig
 @media (max-width: 700px) {
   html[data-hsk-focus="on"] #hsk-focus-sidebar {
     top: auto; right: 8px; bottom: 12px; left: auto;
-    width: min(230px, calc(100vw - 16px)); max-height: 52vh;
+    width: min(230px, calc(100vw - 16px)); max-height: 42vh;
   }
   html[data-hsk-focus="on"] #hsk-focus-sidebar.is-collapsed { width:auto; }
 }
