@@ -46,28 +46,14 @@
   function articleHasAllowedSource(article) {
     const sources = utils.sanitizeSources(currentState.sources);
     if (!sources.length) return false;
-    const candidates = new Set();
-    article.querySelectorAll('header a[href], [role="banner"] a[href], [data-ad-rendering-role="profile_name"], h2 a[href], h3 a[href]').forEach((node) => {
-      if (node.matches("a[href]")) candidates.add(node);
-      node.querySelectorAll?.("a[href]").forEach((anchor) => candidates.add(anchor));
-    });
-    const articleHeader = article.querySelector("header, [role='banner']");
-    if (articleHeader) articleHeader.querySelectorAll("a[href]").forEach((anchor) => candidates.add(anchor));
-    for (const anchor of candidates) {
-      let href;
-      try { href = new URL(anchor.getAttribute("href"), location.origin); } catch { continue; }
-      if (href.hostname !== "www.facebook.com" && href.hostname !== "facebook.com") continue;
-      const path = href.pathname.replace(/\/+$/, "") || "/";
-      const label = normalize(anchor.textContent);
-      for (const source of sources) {
-        const wanted = sourcePath(source.url);
-        if (!wanted || path !== wanted) continue;
-        if (label && label === normalize(source.name)) return true;
-        // Group title links can be rendered as a short link without a stable text label.
-        if (source.type === "group" && /^\/groups\/[^/]+$/i.test(wanted)) return true;
-      }
-    }
-    return false;
+
+    // Facebook renders the originating Page/Group link in different places:
+    // header, attribution/context row, or an accessible link outside <header>.
+    // Search links inside this post only and compare their canonical destination.
+    // This deliberately does not inspect links elsewhere on the page.
+    return [...article.querySelectorAll("a[href]")].some((anchor) =>
+      filterRules.matchesAllowedSourceLink(anchor.getAttribute("href"), sources)
+    );
   }
   function applySourceAllowlist(root = document) {
     getArticleCandidates(root).forEach((article) => {
